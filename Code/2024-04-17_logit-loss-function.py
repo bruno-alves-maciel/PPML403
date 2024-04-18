@@ -6,15 +6,13 @@ Created on Wed Mar  6 14:45:50 2024
 """
 
 import zipfile
-from sklearn.model_selection import train_test_split
-from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score
 import pandas as pd
 import os
-from sklearn.preprocessing import OneHotEncoder
-from sklearn.metrics import PrecisionRecallDisplay
-from sklearn.metrics import precision_recall_curve
 import matplotlib.pyplot as plt
+import pingouin as pg
+from scipy.stats import sem
+from scipy.stats import t
+import numpy as np
 
 ROOT_DIR = os.getcwd() + r'/../'
 
@@ -37,144 +35,92 @@ for c in col:
     dl[c] = pd.to_numeric(dl[c])
     
 dl.loc[dl['age']<3,'age']=3
+
+def confidence_interval(data):
+    mean = data.mean()
+    std = data.std()
+    n = len(data)
+    dof = n - 1
+    t_value = t.ppf(0.95, dof)  # 95% confidence interval
+    margin_error = t_value * (std / np.sqrt(n))
+    return (mean - margin_error, mean + margin_error)
+
   
-#X = dl[dl.columns[~dl.columns.isin(ids)]].drop(['LGB_id','q65','q65_is_missing','sexpart','sexpart2'],axis=1)
-X = dl[['sex','age','race4']]
-y = dl['LGB_id']
-w = dl['weight']
-ohe = OneHotEncoder(dtype=bool,sparse_output=False)
-s_X = ohe.fit_transform(X)
-X = pd.DataFrame(s_X,columns = ohe.get_feature_names_out())
+def ICC(dll:pd.DataFrame()):
+    dt=dll.copy()
+    dll['Type'] = 'Estimates'
+    dt.loc[:,'Estimate'] = dt['Truth'].values
+    dt.loc[:,'Type'] = 'Truth'
+    dt = pd.concat([dt,dll],axis=0)
+    dt.reset_index(drop=True,inplace=True)
+    return pg.intraclass_corr(dt, targets='sitecode',raters='Type',ratings='Estimate').iloc[5,2]
 
-for state in pd.unique(dl['sitecode']):
-    dl.loc[(dl['sitecode']==state),'General'] = gen_loo_preds_for_state(state, X, y, dl['sitecode'])
+#Calculates Mean Absolute Percentage Error weighted by the total weights of each state, rather than keeping each state with the 
+#  same weight relative to the other (which would be useful to ignore differences in sample size per state).
+def MAPE(dt:pd.DataFrame()):
+#    dt['Residual'] = (dt['Truth']-dt['Estimate'])/dt['Truth']
+    dt['Residual'] = (dt['Truth']-dt['Estimate'])
+    dt.loc[dt['Residual']<0,'Residual'] = -dt.loc[dt['Residual']<0,'Residual']
+    dt['W.Res'] = dt['Residual']*dt['weight']
+    return dt['W.Res'].sum()/dt['weight'].sum()
 
+#Normality assumption
+#   General: Shapiro-p=.205
+#   1st-Level: 
+def CI(dt:pd.DataFrame()):
+    dt['CI'] = [[dt.loc[i,'CI'][0]/dt.loc[i,'WW'],dt.loc[i,'CI'][1]/dt.loc[i,'WW']] for i in dt.index]
+    dt['Within'] = [0 if (dt.loc[i,'Estimate'] < dt.loc[i,'CI'][0]) | (dt.loc[i,'Estimate'] > dt.loc[i,'CI'][1]) else 1 for i in dt.index]
+    return dt['Within'].mean()
+
+def Loss(dl:pd.DataFrame(),group:list):
+    dl.loc[:,'Truth']=dl['LGB_id']*dl['weight'].values
+    dl.loc[:,'Estimate']=dl['General']*dl['weight'].values
+    
+    dll = dl.groupby(group,as_index=False)[['weight','Truth','Estimate']].sum()
+    dll['W.Estimate'] = dll['Estimate'].values
+    dll['Truth'] = dll['Truth']/dll['weight'].values
+    dll['Estimate'] = dll['Estimate']/dll['weight'].values
+    
+    icc = ICC(dll.copy())
+    mape =  MAPE(dll.copy())
+    
+    dll['CI'] = dl.groupby(group)['Estimate'].agg(confidence_interval).values
+    dll['WW'] = dl.groupby(group)['weight'].mean().values
+    
+    ci = CI(dll.copy())
+    
+    return icc, mape, ci
     
 dl.reset_index(inplace=True,drop=True)
 
-#dl.to_csv(ROOT_DIR+r'output/logit-est.csv')
+#Loss calculations
+Metrics_g = pd.DataFrame([Loss(dl.copy(),['sitecode'])],columns=['ICC','MAPE','CI'])
+Metrics_x = pd.DataFrame(columns=['Sex','Metrics'])
+for x in pd.unique(dl['sex']):
+    Metrics_x = pd.concat([Metrics_x,pd.DataFrame([[x,Loss(dl[dl['sex']==x],['sitecode','sex'])]],columns = ['Sex','Metrics'])],axis=0)
+Metrics_r = pd.DataFrame(columns=['Race','Metrics'])
+for r in pd.unique(dl['race4']):
+    Metrics_r = pd.concat([Metrics_r,pd.DataFrame([[r,Loss(dl[dl['race4']==r],['sitecode','race4'])]],columns = ['Race','Metrics'])],axis=0)
+Metrics_a = pd.DataFrame(columns=['Age','Metrics'])
+for a in pd.unique(dl['age']):
+    Metrics_a = pd.concat([Metrics_a,pd.DataFrame([[a,Loss(dl[dl['age']==a],['sitecode','age'])]],columns = ['Age','Metrics'])],axis=0)
+Metrics_xr = pd.DataFrame(columns=['Sex',"Race",'Metrics'])
+Metrics_xa = pd.DataFrame(columns=['Sex',"Age",'Metrics'])
+for x in pd.unique(dl['sex']):
+    for r in pd.unique(dl['race4']):
+        Metrics_xr = pd.concat([Metrics_xr,pd.DataFrame([[x,r,Loss(dl[(dl['sex']==x) & (dl['race4']==r)],['sitecode','sex','race4'])]],columns = ['Sex','Race','Metrics'])],axis=0)
+    for a in pd.unique(dl['age']):
+        Metrics_xa = pd.concat([Metrics_xa,pd.DataFrame([[x,a,Loss(dl[(dl['sex']==x) & (dl['age']==a)],['sitecode','sex','age'])]],columns = ['Sex','Age','Metrics'])],axis=0)
+Metrics_ra = pd.DataFrame(columns=['Race',"Age",'Metrics'])
+Metrics_xra = pd.DataFrame(columns=['Sex','Race',"Age",'Metrics'])
+for r in pd.unique(dl['race4']):
+    for a in pd.unique(dl['age']):
+        Metrics_ra = pd.concat([Metrics_ra,pd.DataFrame([[r,a,Loss(dl[(dl['race4']==r) & (dl['age']==a)],['sitecode','race4','age'])]],columns = ['Race','Age','Metrics'])],axis=0)
+        for x in pd.unique(dl['sex']):
+            Metrics_xra = pd.concat([Metrics_xra,pd.DataFrame([[x,r,a,Loss(dl[(dl['sex']==x)&(dl['race4']==r) & (dl['age']==a)],['sitecode','sex','race4','age'])]],columns = ['Sex','Race','Age','Metrics'])],axis=0)
 
-dl['Truth'] = dl['LGB_id']*dl['weight']
-dl['Estimate'] = dl['General']*dl['weight']
+metrics = pd.concat([Metrics_x,Metrics_r,Metrics_a,Metrics_xr,Metrics_xa,Metrics_ra,Metrics_xra], axis=0).reset_index(drop=True).fillna('All')
+metrics[['ICC','MAPE','CI']] = pd.DataFrame(metrics['Metrics'].tolist(), index=metrics.index)
+metrics = pd.concat([metrics.drop(['Metrics'],axis=1),Metrics_g],axis=0).reset_index(drop=True).fillna('All')
 
-def logit(data:pd.DataFrame, X: pd.DataFrame,y:pd.Series):
-    train = data.sample(frac=.8).index
-    data_tr = data[data.index.isin(train)]
-    data_te = data[~data.index.isin(train)]
-    
-    model_fe = logit(formula='LGB_id ~ C(sex) + C(race4) + C(age) + C(sitecode)', data=data_tr).fit()
-    #model_fixed_effect = sm.Logit(y_train.values, X_train.values).fit()
-    print(model_fe.summary())
-
-    lr = LogisticRegression()
-    lr.fit(X, y)
-    y_pred = lr.predict(X)
-    #print('Accuracy (fixed-effect as categorical):', accuracy_score(y_test, y_pred))
-
-def compile_results(dl: pd.DataFrame(),est: str = 'General'):
-    st = pd.DataFrame(pd.unique(dl['sitecode']),columns=['State'])
-    st = dl.groupby(['sitecode','sex','race4','age'],as_index=False)[['weight','Truth','Estimate']].sum()
-    st[est] = st['Estimate']/st['weight']
-    st['T.Proportion'] = st['Truth']/st['weight']
-
-    #Consider aggregates
-    aux = st.groupby(['sitecode','sex','race4'],as_index=False)[['weight','Truth','Estimate']].sum()
-    aux['age']='All'
-    aux[est] = aux['Estimate']/aux['weight']
-    aux['T.Proportion'] = aux['Truth']/aux['weight']
-
-    st = pd.concat([st,aux],axis=0)
-
-    #Aggregate Age and Race
-    aux = st.groupby(['sitecode','sex'],as_index=False)[['weight','Truth','Estimate']].sum()
-    aux['race4']='All'
-    aux['age']='All'
-    aux[est] = aux['Estimate']/aux['weight']
-    aux['T.Proportion'] = aux['Truth']/aux['weight']
-
-    st = pd.concat([st,aux],axis=0)
-
-    #Aggregate Everything
-    aux = st.groupby(['sitecode'],as_index=False)[['weight','Truth','Estimate']].sum()
-    aux['sex']='All'
-    aux['race4']='All'
-    aux['age']='All'
-    aux[est] = aux['Estimate']/aux['weight']
-    aux['T.Proportion'] = aux['Truth']/aux['weight']
-
-    st = pd.concat([st,aux],axis=0)
-
-    #Consider aggregates - Sex and Race
-    aux = st.groupby(['sitecode','age'],as_index=False)[['weight','Truth','Estimate']].sum()
-    aux['sex']='All'
-    aux['race4']='All'
-    aux[est] = aux['Estimate']/aux['weight']
-    aux['T.Proportion'] = aux['Truth']/aux['weight']
-
-    st = pd.concat([st,aux],axis=0)
-
-    #Consider aggregates - Sex and Age
-    aux = st.groupby(['sitecode','race4'],as_index=False)[['weight','Truth','Estimate']].sum()
-    aux['sex']='All'
-    aux['age']='All'
-    aux[est] = aux['Estimate']/aux['weight']
-    aux['T.Proportion'] = aux['Truth']/aux['weight']
-
-    st = pd.concat([st,aux],axis=0)
-
-    #Consider aggregates - Race
-    aux = st.groupby(['sitecode','sex','age'],as_index=False)[['weight','Truth','Estimate']].sum()
-    aux['race4']='All'
-    aux[est] = aux['Estimate']/aux['weight']
-    aux['T.Proportion'] = aux['Truth']/aux['weight']
-
-    st = pd.concat([st,aux],axis=0)
-
-    #Consider aggregates
-    aux = st.groupby(['sitecode','sex','race4'],as_index=False)[['weight','Truth','Estimate']].sum()
-    aux['age']='All'
-    aux[est] = aux['Estimate']/aux['weight']
-    aux['T.Proportion'] = aux['Truth']/aux['weight']
-
-    st = pd.concat([st,aux],axis=0)
-    
-    return st
-
-dl['S.E.'] = (dl['Truth']-dl['Estimate'])**2
-#dl[['LGB_id','General','Sex','Race','Age','Sex-Race','Sex-Age','Race-Age']] = dl[['LGB_id','General','Sex','Race','Age','Sex-Race','Sex-Age','Race-Age']].multiply(dl['weight'],axis=0)
-dl[['LGB_id','General']] = dl[['LGB_id','General']].multiply(dl['weight'],axis=0)
-#dl.groupby(['sitecode','sex','race4','age'],as_index=False)[['weight','S.E.']].sum()
-
-#dt = dl.groupby(['sitecode'],as_index=False)[['weight','LGB_id','General','Sex','Race','Age','Sex-Race','Sex-Age','Race-Age']].sum()
-#dt = dl.groupby(['sitecode'],as_index=False)[['weight','LGB_id','General']].sum()
-dt = dl.groupby(['sitecode','sex'],as_index=False)[['weight','LGB_id','General']].sum()
-#dt = dl.groupby(['sitecode','race4'],as_index=False)[['weight','LGB_id','General']].sum()
-#dt = dl.groupby(['sitecode','age'],as_index=False)[['weight','LGB_id','General']].sum()
-#dt = dl.groupby(['sitecode','sex','race4'],as_index=False)[['weight','LGB_id','General']].sum()
-#dt = dl.groupby(['sitecode','sex','age'],as_index=False)[['weight','LGB_id','General']].sum()
-#dt = dl.groupby(['sitecode','race4','age'],as_index=False)[['weight','LGB_id','General']].sum()
-#dt = dl.groupby(['sitecode','sex','race4','age'],as_index=False)[['weight','LGB_id','General']].sum()
-
-dt.iloc[:,2:] = dt.iloc[:,2:].div(dt['weight'],axis=0)
-#dt.iloc[:,3:] = dt.iloc[:,3:].div(dt['weight'],axis=0)
-#dt.iloc[:,4:] = dt.iloc[:,4:].div(dt['weight'],axis=0)
-#dt.iloc[:,5:] = dt.iloc[:,5:].div(dt['weight'],axis=0)
-
-#dt.columns = ['State', 'Population', 'Truth', 'General', 'SexP', 'RaceP', 'AgeP',
-#       'Sex-RaceP', 'Sex-AgeP', 'Race-AgeP']
-dt.columns = ['State', 'Sex','Population', 'Truth', 'General']
-#dt.columns = ['State', 'Sex','Age', 'Population', 'Truth', 'General']
-#dt.columns = ['State', 'Sex','Race', 'Population', 'Truth', 'General']
-#dt.columns = ['State', 'Race', 'Age', 'Population', 'Truth', 'General']
-#dt.columns = ['State', 'Sex','Race', 'Age', 'Population', 'Truth', 'General']
-
-#dt['Sex'] = 'All'
-dt['Race'] = 'All'
-dt['Age'] = 'All'
-#dt.to_csv(ROOT_DIR+r'output/logit_iccs.csv')
-dt.to_csv(ROOT_DIR+r'output/logit_iccs_sex.csv')
-#dt.to_csv(ROOT_DIR+r'output/logit_iccs_race.csv')
-#dt.to_csv(ROOT_DIR+r'output/logit_iccs_age.csv')
-#dt.to_csv(ROOT_DIR+r'output/logit_iccs_sex_age.csv')
-#dt.to_csv(ROOT_DIR+r'output/logit_iccs_race_age.csv')
-#dt.to_csv(ROOT_DIR+r'output/logit_iccs_all.csv')
+metrics.to_csv(ROOT_DIR+r'Output/logit_benchmark_metrics.csv')
