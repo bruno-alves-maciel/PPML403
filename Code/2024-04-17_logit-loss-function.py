@@ -21,6 +21,7 @@ mod_vars = ['age', 'sex', 'grade', 'race4', 'race7', 'stheight', 'stweight', 'bm
 ss_vars = ids+mod_vars
 targets = ['AL','GA','ID','LA','MT','SC','SD','TN']
 
+#Partial full is actually RF
 def read_csv(path:str = ROOT_DIR+r'Output/', filename:str = r'complete-dl'):
     with zipfile.ZipFile(path+filename+'.zip', 'r') as zip_ref:
         zip_ref.extractall(path)
@@ -28,7 +29,9 @@ def read_csv(path:str = ROOT_DIR+r'Output/', filename:str = r'complete-dl'):
     os.remove(path+filename+'.csv')
     return dl
 
-dl = read_csv()
+#dl = read_csv()
+#dl = read_csv(path = ROOT_DIR+r'Output/', filename='logit-est')
+dl = read_csv(path = ROOT_DIR+r'Output/', filename='partial_full')
 col = dl.columns[~dl.applymap(type).eq(str).any()]
 col = [c for c in col if (dl[c]%1).sum()!=0]
 for c in col:
@@ -89,12 +92,15 @@ def Loss(dl:pd.DataFrame(),group:list):
     
     ci = CI(dll.copy())
     
-    return icc, mape, ci
+    we = dll['weight'].median()
+    pop = dl.groupby(group)['weight'].count().median()
+    
+    return icc, mape, ci, we, pop
     
 dl.reset_index(inplace=True,drop=True)
 
 #Loss calculations
-Metrics_g = pd.DataFrame([Loss(dl.copy(),['sitecode'])],columns=['ICC','MAPE','CI'])
+Metrics_g = pd.DataFrame([Loss(dl.copy(),['sitecode'])],columns=['ICC','MAPE','CI','W.Population','Population'])
 Metrics_x = pd.DataFrame(columns=['Sex','Metrics'])
 for x in pd.unique(dl['sex']):
     Metrics_x = pd.concat([Metrics_x,pd.DataFrame([[x,Loss(dl[dl['sex']==x],['sitecode','sex'])]],columns = ['Sex','Metrics'])],axis=0)
@@ -120,7 +126,8 @@ for r in pd.unique(dl['race4']):
             Metrics_xra = pd.concat([Metrics_xra,pd.DataFrame([[x,r,a,Loss(dl[(dl['sex']==x)&(dl['race4']==r) & (dl['age']==a)],['sitecode','sex','race4','age'])]],columns = ['Sex','Race','Age','Metrics'])],axis=0)
 
 metrics = pd.concat([Metrics_x,Metrics_r,Metrics_a,Metrics_xr,Metrics_xa,Metrics_ra,Metrics_xra], axis=0).reset_index(drop=True).fillna('All')
-metrics[['ICC','MAPE','CI']] = pd.DataFrame(metrics['Metrics'].tolist(), index=metrics.index)
+metrics[['ICC','MAPE','CI','W.Population','Population']] = pd.DataFrame(metrics['Metrics'].tolist(), index=metrics.index)
 metrics = pd.concat([metrics.drop(['Metrics'],axis=1),Metrics_g],axis=0).reset_index(drop=True).fillna('All')
 
-metrics.to_csv(ROOT_DIR+r'Output/logit_benchmark_metrics.csv')
+#metrics.to_csv(ROOT_DIR+r'Output/logit_benchmark_metrics.csv')
+metrics.to_csv(ROOT_DIR+r'Output/rf_metrics.csv')

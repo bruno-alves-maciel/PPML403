@@ -228,7 +228,7 @@ def simplify_data(dll: pd.DataFrame(), importances:pd.DataFrame() = pd.read_csv(
     
     return dt[remain]
 
-dl = simplify_data(dl)
+#dl = simplify_data(dl)
 #dl = simplify_data(dl,pd.read_csv(ROOT_DIR+r'output/importances2.csv',index_col=0))
 #dl = simplify_data(dl,pd.read_csv(ROOT_DIR+r'output/importances3.csv',index_col=0))
 #dl = simplify_data(dl,pd.read_csv(ROOT_DIR+r'output/importances4.csv',index_col=0))
