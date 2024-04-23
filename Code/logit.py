@@ -15,6 +15,7 @@ from sklearn.preprocessing import OneHotEncoder
 from sklearn.metrics import PrecisionRecallDisplay
 from sklearn.metrics import precision_recall_curve
 import matplotlib.pyplot as plt
+import zipfile
 
 ROOT_DIR = os.getcwd() + r'/../'
 
@@ -23,8 +24,14 @@ mod_vars = ['age', 'sex', 'grade', 'race4', 'race7', 'stheight', 'stweight', 'bm
 ss_vars = ids+mod_vars
 targets = ['AL','GA','ID','LA','MT','SC','SD','TN']
 
+def read_csv(path:str = ROOT_DIR+r'Output/', filename:str = r'complete-dl'):
+    with zipfile.ZipFile(path+filename+'.zip', 'r') as zip_ref:
+        zip_ref.extractall(path)
+    dl = pd.read_csv(path+filename+'.csv', index_col=0)
+    os.remove(path+filename+'.csv')
+    return dl
 
-dl = pd.read_csv(ROOT_DIR+r'output/temp21.csv',index_col=0)
+dl = read_csv(path=ROOT_DIR+r'Output/',filename='temp21')
 col = dl.columns[~dl.applymap(type).eq(str).any()]
 col = [c for c in col if (dl[c]%1).sum()!=0]
 for c in col:
@@ -53,12 +60,13 @@ def gen_loo_preds_for_state(state:str,
       clf.fit(X_filtered,Y_filtered)
       y_p = clf.predict_proba(X[dt.values == state])
       
+      '''
       display = PrecisionRecallDisplay.from_estimator(
           clf, X[dt.values == state], y[dt.values == state], name="LinearSVC", plot_chance_level=True
       )
       _ = display.ax_.set_title("2-class Precision-Recall curve - "+state + " (#"+str(len(y_p))+")")
       plt.show()
-      
+      '''
       # Get feature importances
       #feature_importances = clf.feature_importances_
       
@@ -83,7 +91,7 @@ for state in pd.unique(dl['sitecode']):
     
 dl.reset_index(inplace=True,drop=True)
 
-#dl.to_csv(ROOT_DIR+r'output/logit-est.csv')
+dl.to_csv(ROOT_DIR+r'Output/logit-est.csv')
 
 dl['Truth'] = dl['LGB_id']*dl['weight']
 dl['Estimate'] = dl['General']*dl['weight']
