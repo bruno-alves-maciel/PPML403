@@ -688,22 +688,22 @@ def all_icc_figures(dl: pd.DataFrame, icc: pd.DataFrame(), cols = ['q2','raceeth
     dl=dl.dropna()
     dl['W.T'] = pd.to_numeric(dl['W.T'])
     axis_lim=axis_limit.copy()
-    for c in ['W.T','Sex','Age', 'Race', 'Sex-Race', 'Sex-Age', 'Race-Age', 'q2','q1','raceeth']:
+    for c in ['W.T','Sex','Age', 'Race', 'Sex-Race', 'Sex-Age', 'Race-Age', 'sex','age','race4']:
         dl.loc[dl[c]!='All',c] = pd.to_numeric(dl.loc[dl[c]!='All',c])
         #dl.loc[:,que_dict[c]] = pd.to_numeric(dl[que_dict[c]])
     for c in cols:
         dl.loc[dl[c]!='All',c] = pd.to_numeric(dl.loc[dl[c]!='All',c])
         icc.loc[icc[c]!='All',c] = pd.to_numeric(icc.loc[icc[c]!='All',c])
-    for s in pd.unique(dl['q2']):
+    for s in pd.unique(dl['sex']):
         #if s!='All': s=int(float(s))
-        for r in pd.unique(dl.loc[dl['q2']==s,'raceeth']):
+        for r in pd.unique(dl.loc[dl['sex']==s,'race4']):
             #if r!='All': r=int(float(r))
-            for a in pd.unique(dl.loc[(dl['q2']==s) & (dl['raceeth']==r),'q1']):
+            for a in pd.unique(dl.loc[(dl['sex']==s) & (dl['race4']==r),'age']):
                 #if a!='All': a=int(float(a))
-                dt = dl[(dl['q2']==s) & (dl['q1']==a) & (dl['raceeth']==r) & (dl['W.T']>0)]
+                dt = dl[(dl['sex']==s) & (dl['age']==a) & (dl['race4']==r) & (dl['W.T']>0)]
                 if len(dt)==0:continue
                 #dt = dt[dt['Proportion']<.35]
-                colors = {'2017, No Q65':'Red', 'Naive':'Green', '2017, Use Q65':'Blue', 'NN':'Blue','Spec-RF':'Pink', 'Spec-Naive':'Gray', 'Spec-NN':'Black'}
+                #colors = {'2017, No Q65':'Red', 'Naive':'Green', '2017, Use Q65':'Blue', 'NN':'Blue','Spec-RF':'Pink', 'Spec-Naive':'Gray', 'Spec-NN':'Black'}
                 #Print actual graph
                 redo=True
                 while(redo):
@@ -717,8 +717,8 @@ def all_icc_figures(dl: pd.DataFrame, icc: pd.DataFrame(), cols = ['q2','raceeth
 
                     redo = False
                     for e in ['General','Sex','Age', 'Race']:
-                        if len(icc.loc[(icc['q1']==a)&(icc['raceeth']==r) & (icc['q2']==s),e])==0: continue
-                        dat = dt.drop(['q1','q2','raceeth'],axis=1).groupby('site').median()
+                        if len(icc.loc[(icc['age']==a)&(icc['race4']==r) & (icc['sex']==s),e])==0: continue
+                        dat = dt.drop(['age','sex','race4'],axis=1).groupby('sitecode').median()
                         pop = dat['Population'].median()
                         if (dat['W.T'] > axis_lim[1]).sum() > 1:
                             axis_lim[1] = max(dat['W.T'])*1.05
