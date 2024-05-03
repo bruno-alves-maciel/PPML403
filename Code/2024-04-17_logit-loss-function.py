@@ -31,13 +31,7 @@ def read_csv(path:str = ROOT_DIR+r'Output/', filename:str = r'complete-dl'):
 
 #dl = read_csv()
 #dl = read_csv(path = ROOT_DIR+r'Output/', filename='logit-est')
-dl = read_csv(path = ROOT_DIR+r'Output/', filename='partial_full')
-col = dl.columns[~dl.applymap(type).eq(str).any()]
-col = [c for c in col if (dl[c]%1).sum()!=0]
-for c in col:
-    dl[c] = pd.to_numeric(dl[c])
-    
-dl.loc[dl['age']<3,'age']=3
+
 
 def confidence_interval(data):
     mean = data.mean()
@@ -75,9 +69,9 @@ def CI(dt:pd.DataFrame()):
     dt['Within'] = [0 if (dt.loc[i,'Estimate'] < dt.loc[i,'CI'][0]) | (dt.loc[i,'Estimate'] > dt.loc[i,'CI'][1]) else 1 for i in dt.index]
     return dt['Within'].mean()
 
-def Loss(dl:pd.DataFrame(),group:list):
+def Loss(dl:pd.DataFrame(),group:list, model:str='General'):
     dl.loc[:,'Truth']=dl['LGB_id']*dl['weight'].values
-    dl.loc[:,'Estimate']=dl['General']*dl['weight'].values
+    dl.loc[:,'Estimate']=dl[model]*dl['weight'].values
     
     dll = dl.groupby(group,as_index=False)[['weight','Truth','Estimate']].sum()
     dll['W.Estimate'] = dll['Estimate'].values
@@ -97,37 +91,50 @@ def Loss(dl:pd.DataFrame(),group:list):
     
     return icc, mape, ci, we, pop
     
-dl.reset_index(inplace=True,drop=True)
+def compile_rf_metrics(dl:pd.DataFrame(), model:str):
+    col = dl.columns[~dl.applymap(type).eq(str).any()]
+    col = [c for c in col if (dl[c]%1).sum()!=0]
+    for c in col:
+        dl[c] = pd.to_numeric(dl[c])
+        
+    dl.loc[dl['age']<3,'age']=3
+    dl.reset_index(inplace=True,drop=True)
 
-#Loss calculations
-Metrics_g = pd.DataFrame([Loss(dl.copy(),['sitecode'])],columns=['ICC','MAPE','CI','W.Population','Population'])
-Metrics_x = pd.DataFrame(columns=['Sex','Metrics'])
-for x in pd.unique(dl['sex']):
-    Metrics_x = pd.concat([Metrics_x,pd.DataFrame([[x,Loss(dl[dl['sex']==x],['sitecode','sex'])]],columns = ['Sex','Metrics'])],axis=0)
-Metrics_r = pd.DataFrame(columns=['Race','Metrics'])
-for r in pd.unique(dl['race4']):
-    Metrics_r = pd.concat([Metrics_r,pd.DataFrame([[r,Loss(dl[dl['race4']==r],['sitecode','race4'])]],columns = ['Race','Metrics'])],axis=0)
-Metrics_a = pd.DataFrame(columns=['Age','Metrics'])
-for a in pd.unique(dl['age']):
-    Metrics_a = pd.concat([Metrics_a,pd.DataFrame([[a,Loss(dl[dl['age']==a],['sitecode','age'])]],columns = ['Age','Metrics'])],axis=0)
-Metrics_xr = pd.DataFrame(columns=['Sex',"Race",'Metrics'])
-Metrics_xa = pd.DataFrame(columns=['Sex',"Age",'Metrics'])
-for x in pd.unique(dl['sex']):
+    #Loss calculations
+    Metrics_g = pd.DataFrame([Loss(dl.copy(),['sitecode'],model)],columns=['ICC','MAPE','CI','W.Population','Population'])
+    Metrics_x = pd.DataFrame(columns=['Sex','Metrics'])
+    for x in pd.unique(dl['sex']):
+        Metrics_x = pd.concat([Metrics_x,pd.DataFrame([[x,Loss(dl[dl['sex']==x],['sitecode','sex'],model)]],columns = ['Sex','Metrics'])],axis=0)
+    Metrics_r = pd.DataFrame(columns=['Race','Metrics'])
     for r in pd.unique(dl['race4']):
-        Metrics_xr = pd.concat([Metrics_xr,pd.DataFrame([[x,r,Loss(dl[(dl['sex']==x) & (dl['race4']==r)],['sitecode','sex','race4'])]],columns = ['Sex','Race','Metrics'])],axis=0)
+        Metrics_r = pd.concat([Metrics_r,pd.DataFrame([[r,Loss(dl[dl['race4']==r],['sitecode','race4'],model)]],columns = ['Race','Metrics'])],axis=0)
+    Metrics_a = pd.DataFrame(columns=['Age','Metrics'])
     for a in pd.unique(dl['age']):
-        Metrics_xa = pd.concat([Metrics_xa,pd.DataFrame([[x,a,Loss(dl[(dl['sex']==x) & (dl['age']==a)],['sitecode','sex','age'])]],columns = ['Sex','Age','Metrics'])],axis=0)
-Metrics_ra = pd.DataFrame(columns=['Race',"Age",'Metrics'])
-Metrics_xra = pd.DataFrame(columns=['Sex','Race',"Age",'Metrics'])
-for r in pd.unique(dl['race4']):
-    for a in pd.unique(dl['age']):
-        Metrics_ra = pd.concat([Metrics_ra,pd.DataFrame([[r,a,Loss(dl[(dl['race4']==r) & (dl['age']==a)],['sitecode','race4','age'])]],columns = ['Race','Age','Metrics'])],axis=0)
-        for x in pd.unique(dl['sex']):
-            Metrics_xra = pd.concat([Metrics_xra,pd.DataFrame([[x,r,a,Loss(dl[(dl['sex']==x)&(dl['race4']==r) & (dl['age']==a)],['sitecode','sex','race4','age'])]],columns = ['Sex','Race','Age','Metrics'])],axis=0)
+        Metrics_a = pd.concat([Metrics_a,pd.DataFrame([[a,Loss(dl[dl['age']==a],['sitecode','age'],model)]],columns = ['Age','Metrics'])],axis=0)
+    Metrics_xr = pd.DataFrame(columns=['Sex',"Race",'Metrics'])
+    Metrics_xa = pd.DataFrame(columns=['Sex',"Age",'Metrics'])
+    for x in pd.unique(dl['sex']):
+        for r in pd.unique(dl['race4']):
+            Metrics_xr = pd.concat([Metrics_xr,pd.DataFrame([[x,r,Loss(dl[(dl['sex']==x) & (dl['race4']==r)],['sitecode','sex','race4'],model)]],columns = ['Sex','Race','Metrics'])],axis=0)
+        for a in pd.unique(dl['age']):
+            Metrics_xa = pd.concat([Metrics_xa,pd.DataFrame([[x,a,Loss(dl[(dl['sex']==x) & (dl['age']==a)],['sitecode','sex','age'],model)]],columns = ['Sex','Age','Metrics'])],axis=0)
+    Metrics_ra = pd.DataFrame(columns=['Race',"Age",'Metrics'])
+    Metrics_xra = pd.DataFrame(columns=['Sex','Race',"Age",'Metrics'])
+    for r in pd.unique(dl['race4']):
+        for a in pd.unique(dl['age']):
+            Metrics_ra = pd.concat([Metrics_ra,pd.DataFrame([[r,a,Loss(dl[(dl['race4']==r) & (dl['age']==a)],['sitecode','race4','age'],model)]],columns = ['Race','Age','Metrics'])],axis=0)
+            for x in pd.unique(dl['sex']):
+                Metrics_xra = pd.concat([Metrics_xra,pd.DataFrame([[x,r,a,Loss(dl[(dl['sex']==x)&(dl['race4']==r) & (dl['age']==a)],['sitecode','sex','race4','age'],model)]],columns = ['Sex','Race','Age','Metrics'])],axis=0)
 
-metrics = pd.concat([Metrics_x,Metrics_r,Metrics_a,Metrics_xr,Metrics_xa,Metrics_ra,Metrics_xra], axis=0).reset_index(drop=True).fillna('All')
-metrics[['ICC','MAPE','CI','W.Population','Population']] = pd.DataFrame(metrics['Metrics'].tolist(), index=metrics.index)
-metrics = pd.concat([metrics.drop(['Metrics'],axis=1),Metrics_g],axis=0).reset_index(drop=True).fillna('All')
+    metrics = pd.concat([Metrics_x,Metrics_r,Metrics_a,Metrics_xr,Metrics_xa,Metrics_ra,Metrics_xra], axis=0).reset_index(drop=True).fillna('All')
+    metrics[['ICC','MAPE','CI','W.Population','Population']] = pd.DataFrame(metrics['Metrics'].tolist(), index=metrics.index)
+    metrics = pd.concat([metrics.drop(['Metrics'],axis=1),Metrics_g],axis=0).reset_index(drop=True).fillna('All')
+    metrics['Model'] = model+'_RF'
+    return metrics
+
+metrics = compile_rf_metrics(read_csv(path = ROOT_DIR+r'Output/', filename='partial_full'), model = 'General')
+metrics = pd.concat([metrics, compile_rf_metrics(pd.read_csv(ROOT_DIR+'Output/sex_predictions.csv',index_col=0),'Sex')],axis=0)
+
 
 #metrics.to_csv(ROOT_DIR+r'Output/logit_benchmark_metrics.csv')
 metrics.to_csv(ROOT_DIR+r'Output/rf_metrics.csv')
