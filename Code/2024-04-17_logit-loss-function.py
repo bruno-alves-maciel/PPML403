@@ -70,7 +70,7 @@ def CI(dt:pd.DataFrame()):
     return dt['Within'].mean()
 
 def Loss(dl:pd.DataFrame(),group:list, model:str='General'):
-    dl.loc[:,'Truth']=dl['LGB_id']*dl['weight'].values
+    dl.loc[:,'Truth']=dl.loc[:,'LGB_id']*dl['weight'].values
     dl.loc[:,'Estimate']=dl[model]*dl['weight'].values
     
     dll = dl.groupby(group,as_index=False)[['weight','Truth','Estimate']].sum()
@@ -133,7 +133,12 @@ def compile_rf_metrics(dl:pd.DataFrame(), model:str):
     return metrics
 
 metrics = compile_rf_metrics(read_csv(path = ROOT_DIR+r'Output/', filename='partial_full'), model = 'General')
-metrics = pd.concat([metrics, compile_rf_metrics(pd.read_csv(ROOT_DIR+'Output/sex_predictions.csv',index_col=0),'Sex')],axis=0)
+metrics = pd.concat([metrics, compile_rf_metrics(read_csv(path=ROOT_DIR+'Output/',filename='sex_predictions'),'Sex')],axis=0)
+metrics = pd.concat([metrics, compile_rf_metrics(read_csv(path=ROOT_DIR+'Output/',filename='race_predictions'),'Race')],axis=0)
+metrics = pd.concat([metrics, compile_rf_metrics(read_csv(path=ROOT_DIR+'Output/',filename='age_predictions'),'Age')],axis=0)
+metrics = pd.concat([metrics, compile_rf_metrics(read_csv(path=ROOT_DIR+'Output/',filename='age_predictions'),'Sex-Race')],axis=0)
+metrics = pd.concat([metrics, compile_rf_metrics(read_csv(path=ROOT_DIR+'Output/',filename='age_predictions'),'Sex-Age')],axis=0)
+metrics = pd.concat([metrics, compile_rf_metrics(read_csv(path=ROOT_DIR+'Output/',filename='age_predictions'),'Race-Age')],axis=0)
 
 
 #metrics.to_csv(ROOT_DIR+r'Output/logit_benchmark_metrics.csv')

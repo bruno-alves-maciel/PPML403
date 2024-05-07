@@ -23,7 +23,7 @@ def read_csv(path:str = ROOT_DIR+r'Output/', filename:str = r'partial_full'):
     os.remove(path+filename+'.csv')
     return dl
 
-dl = read_csv()
+dl = read_csv(filename='age_predictions')
 dl['W.T'] = dl['LGB_id']*dl['weight']
 est = ['General','Sex','Age', 'Race', 'Sex-Race', 'Sex-Age', 'Race-Age']
 for c in est: dl.loc[:,c] = dl[c]*dl['weight']

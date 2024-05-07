@@ -5006,7 +5006,7 @@ gp <- ggplot(vis_dt_rf_q67, aes(x=real_prev, ymin=norm_oob_lb, y=norm_oob_pe, ym
   theme(axis.text=element_text(size=15),
         axis.title=element_text(size=15)) +
   guides(fill='none')
-ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_R_Sex/general.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_R_Sex/sexRF-general.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
 
 ```
 #Sex Model - Sex Aggregated
@@ -5117,4 +5117,2442 @@ gp <- ggplot(vis_dt_rf_q67, aes(x=real_prev, ymin=norm_oob_lb, y=norm_oob_pe, ym
   guides(fill='none')
 ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_R_Sex/sexRF-sex.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
 
+```
+#Sex Model - Race Aggregated
+```
+q67_state_preds = rbind(
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = 'All',
+    pred_race = "1.0",
+    pred_age = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_race = '2.0',
+    pred_sex = "All",
+    pred_age = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = 'All',
+    pred_race = "3.0",
+    pred_age = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_race = '4.0',
+    pred_sex = "All",
+    pred_age = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '1.0',
+    pred_sex = "All",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '2.0',
+    pred_sex = "All",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '3.0',
+    pred_sex = "All",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '4.0',
+    pred_sex = "All",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions
+)
+
+q67_all_model_summaries = rbind(
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = 'All',
+    pred_race = "1.0",
+    pred_age = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_race = '2.0',
+    pred_sex = "All",
+    pred_age = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = 'All',
+    pred_race = "3.0",
+    pred_age = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_race = '4.0',
+    pred_sex = "All",
+    pred_age = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '1.0',
+    pred_sex = "All",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '2.0',
+    pred_sex = "All",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '3.0',
+    pred_sex = "All",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '4.0',
+    pred_sex = "All",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats
+)
+
+vis_dt_rf_q67=q67_state_preds
+vis_dt_rf_q67_summmary_stats=q67_all_model_summaries
+
+vis_dt_rf_q67_summmary_stats[, `:=`(
+  label = paste0("ICC: ", oob_icc, " (p-val: ", oob_icc_pval,"; coverage: ", round(oob_coverage,2), ")"),
+  x = vis_dt_rf_q67[,min(real_prev)],
+  y = vis_dt_rf_q67[,max(norm_oob_pe)]
+  )]
+
+vis_dt_rf_q67[, pred_model := factor(pred_model, levels = c('Logit','RF'), labels = c("Logit","RF"))]
+
+vis_dt_rf_q67[, pred_race := factor(pred_race, levels = c('1.0','2.0','3.0','4.0'), labels = c("White","Black","Latino","Other"))]
+
+vis_dt_rf_q67_summmary_stats[, pred_race := factor(pred_race, levels = c('1.0','2.0','3.0','4.0'), labels = c("White","Black","Latino","Other"))]
+    
+gp <- ggplot(vis_dt_rf_q67, aes(x=real_prev, ymin=norm_oob_lb, y=norm_oob_pe, ymax=norm_oob_ub, label=State, color = pred_model)) + 
+  geom_pointrange() + geom_abline(intercept=0, slope=1, linetype = "dashed") + 
+  facet_wrap(~pred_model+pred_race, ncol=4) + 
+  theme_bw() +    
+  geom_label(data=vis_dt_rf_q67_summmary_stats, aes(label=label, x=x, y=0, fill=oob_icc), 
+             vjust=0, hjust=0, inherit.aes=FALSE, color = "white", size=4.5) +
+
+  #scale_color_manual(values = icc_colors, guide = guide_legend(title = "ICC")) +
+  ggtitle("Comparison of the ICC from Estimates of the Proportion of LGB-identity for each State Segregated by Race") +
+  geom_smooth(method = "lm", se = FALSE, linetype = "dashed", ymin=0, fullrange=TRUE, n=2) +
+  scale_x_continuous(expand = c(0,0), limits=c(0, .3)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
+  scale_y_continuous(expand = c(0,0), limits=c(0, .3)) +
+  xlab("True YRBS Point Estimate") +
+  ylab("Prediction Interval") +
+  theme(strip.text=element_text(size=15)) +
+  theme(plot.title=element_text(hjust=0, size=18)) +
+  theme(axis.text=element_text(size=15),
+        axis.title=element_text(size=15)) +
+  guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_R_Sex/sexRF-race.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+
+```
+#Sex Model - Age Aggregated
+```
+q67_state_preds = rbind(
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = 'All',
+    pred_age = "3.0",
+    pred_race = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '4.0',
+    pred_sex = "All",
+    pred_race = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = 'All',
+    pred_age = "5.0",
+    pred_race = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '6.0',
+    pred_sex = "All",
+    pred_race = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '7.0',
+    pred_sex = "All",
+    pred_race = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = 'All',
+    pred_age = "3.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "All",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = 'All',
+    pred_age = "5.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "All",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "All",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions
+)
+
+q67_all_model_summaries = rbind(
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = 'All',
+    pred_age = "3.0",
+    pred_race = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '4.0',
+    pred_sex = "All",
+    pred_race = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = 'All',
+    pred_age = "5.0",
+    pred_race = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '6.0',
+    pred_sex = "All",
+    pred_race = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '7.0',
+    pred_sex = "All",
+    pred_race = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = 'All',
+    pred_age = "3.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "All",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = 'All',
+    pred_age = "5.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "All",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "All",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats
+)
+
+vis_dt_rf_q67=q67_state_preds
+vis_dt_rf_q67_summmary_stats=q67_all_model_summaries
+
+vis_dt_rf_q67_summmary_stats[, `:=`(
+  label = paste0("ICC: ", oob_icc, " (p-val: ", oob_icc_pval,"; coverage: ", round(oob_coverage,2), ")"),
+  x = vis_dt_rf_q67[,min(real_prev)],
+  y = vis_dt_rf_q67[,max(norm_oob_pe)]
+  )]
+
+vis_dt_rf_q67[, pred_model := factor(pred_model, levels = c('Logit','RF'), labels = c("Logit","RF"))]
+
+vis_dt_rf_q67[, pred_age := factor(pred_age, levels = c('3.0','4.0','5.0','6.0','7.0'), labels = c("14yo","15yo","16yo","17yo","18+yo"))]
+
+vis_dt_rf_q67_summmary_stats[, pred_age := factor(pred_age, levels = c('3.0','4.0','5.0','6.0','7.0'), labels = c("14yo","15yo","16yo","17yo","18+yo"))]
+    
+gp <- ggplot(vis_dt_rf_q67, aes(x=real_prev, ymin=norm_oob_lb, y=norm_oob_pe, ymax=norm_oob_ub, label=State, color=pred_model)) + 
+  geom_pointrange() + geom_abline(intercept=0, slope=1, linetype = "dashed") + 
+  facet_wrap(~pred_model+pred_age, ncol=5) + 
+  theme_bw() +    
+  geom_label(data=vis_dt_rf_q67_summmary_stats, aes(label=label, x=x, y=y, fill=oob_icc), 
+             vjust=0, hjust=0, inherit.aes=FALSE, color = "white", size=5) +
+
+  #scale_color_manual(values = icc_colors, guide = guide_legend(title = "ICC")) +
+  ggtitle("Comparison of the ICC from Estimates of the Proportion of LGB-identity for each State Segregated by Age") +
+  xlab("True YRBS Point Estimate") +
+  ylab("Prediction Interval") +
+  geom_smooth(method = "lm", se = FALSE, linetype = "dashed", ymin=0, fullrange=TRUE, n=2) +
+  scale_x_continuous(expand = c(0,0), limits=c(0, .35)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
+  scale_y_continuous(expand = c(0,0), limits=c(0, .35)) +
+  theme(strip.text=element_text(size=15)) +
+  theme(plot.title=element_text(hjust=0, size=18)) +
+  theme(axis.text=element_text(size=15),
+        axis.title=element_text(size=15)) +
+  guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_R_Sex/sexRF-age.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+
+```
+#Sex Model - Sex-Race Aggregated
+```
+q67_state_preds = rbind(
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = '1.0',
+    pred_race = "1.0",
+    pred_age = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_race = '2.0',
+    pred_sex = "1.0",
+    pred_age = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = '1.0',
+    pred_race = "3.0",
+    pred_age = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_race = '4.0',
+    pred_sex = "1.0",
+    pred_age = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '1.0',
+    pred_sex = "1.0",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '2.0',
+    pred_sex = "1.0",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '3.0',
+    pred_sex = "1.0",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '4.0',
+    pred_sex = "1.0",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "2.0",
+    pred_race = "1.0",
+    pred_age = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_race = '2.0',
+    pred_sex = "2.0",
+    pred_age = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "2.0",
+    pred_race = "3.0",
+    pred_age = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_race = '4.0',
+    pred_sex = "2.0",
+    pred_age = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '1.0',
+    pred_sex = "2.0",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '2.0',
+    pred_sex = "2.0",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '3.0',
+    pred_sex = "2.0",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '4.0',
+    pred_sex = "2.0",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions
+)
+
+q67_all_model_summaries = rbind(
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = '1.0',
+    pred_race = "1.0",
+    pred_age = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_race = '2.0',
+    pred_sex = "1.0",
+    pred_age = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = '1.0',
+    pred_race = "3.0",
+    pred_age = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_race = '4.0',
+    pred_sex = "1.0",
+    pred_age = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '1.0',
+    pred_sex = "1.0",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '2.0',
+    pred_sex = "1.0",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '3.0',
+    pred_sex = "1.0",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '4.0',
+    pred_sex = "1.0",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "2.0",
+    pred_race = "1.0",
+    pred_age = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_race = '2.0',
+    pred_sex = "2.0",
+    pred_age = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "2.0",
+    pred_race = "3.0",
+    pred_age = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_race = '4.0',
+    pred_sex = "2.0",
+    pred_age = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '1.0',
+    pred_sex = "2.0",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '2.0',
+    pred_sex = "2.0",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '3.0',
+    pred_sex = "2.0",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '4.0',
+    pred_sex = "2.0",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats
+)
+
+vis_dt_rf_q67=q67_state_preds
+vis_dt_rf_q67_summmary_stats=q67_all_model_summaries
+
+vis_dt_rf_q67_summmary_stats[, `:=`(
+  label = paste0("ICC: ", oob_icc, " (p-val: ", oob_icc_pval,"; coverage: ", round(oob_coverage,2), ")"),
+  x = vis_dt_rf_q67[,min(real_prev)],
+  y = vis_dt_rf_q67[,max(norm_oob_pe)]
+  )]
+
+vis_dt_rf_q67[, pred_model := factor(pred_model, levels = c('Logit','RF'), labels = c("Logit","RF"))]
+
+vis_dt_rf_q67[, pred_sex := factor(pred_sex, levels = c('1.0','2.0'), labels = c("Female","Male"))]
+vis_dt_rf_q67[, pred_race := factor(pred_race, levels = c('1.0','2.0','3.0','4.0'), labels = c("White","Black","Latino","Other"))]
+
+vis_dt_rf_q67_summmary_stats[, pred_sex := factor(pred_sex, levels = c('1.0','2.0'), labels = c("Female","Male"))]
+vis_dt_rf_q67_summmary_stats[, pred_race := factor(pred_race, levels = c('1.0','2.0','3.0','4.0'), labels = c("White","Black","Latino","Other"))]
+
+    
+gp <- ggplot(vis_dt_rf_q67, aes(x=real_prev, ymin=norm_oob_lb, y=norm_oob_pe, ymax=norm_oob_ub, label=State, color= pred_model)) + 
+  geom_pointrange() + geom_abline(intercept=0, slope=1, linetype = "dashed") + 
+  facet_wrap(~pred_model+pred_sex+pred_race, ncol=4) + 
+  theme_bw() +    
+  geom_label(data=vis_dt_rf_q67_summmary_stats, aes(label=label, x=x, y=y, fill=oob_icc), 
+             vjust=0, hjust=0, inherit.aes=FALSE, color = "white", size=5) +
+
+  #scale_color_manual(values = icc_colors, guide = guide_legend(title = "ICC")) +
+  ggtitle("Comparison of the ICC from Estimates of the Proportion of LGB-identity for each State Segregated by Sex and Race") +
+  xlab("True YRBS Point Estimate") +
+  ylab("Prediction Interval") +
+  geom_smooth(method = "lm", se = FALSE, linetype = "dashed", ymin=0, fullrange=TRUE, n=2) +
+  scale_x_continuous(expand = c(0,0), limits=c(0, .75)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
+  scale_y_continuous(expand = c(0,0), limits=c(0, .75)) +
+  theme(strip.text=element_text(size=15)) +
+  theme(plot.title=element_text(hjust=0, size=18)) +
+  theme(axis.text=element_text(size=15),
+        axis.title=element_text(size=15)) +
+  guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_R_Sex/sexRF-sex-race.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+
+```
+#Sex Model - Sex-Age Aggregated
+```
+q67_state_preds = rbind(
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "1.0",
+    pred_age = "3.0",
+    pred_race = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '4.0',
+    pred_sex = "1.0",
+    pred_race = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "1.0",
+    pred_age = "5.0",
+    pred_race = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '6.0',
+    pred_sex = "1.0",
+    pred_race = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '7.0',
+    pred_sex = "1.0",
+    pred_race = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "1.0",
+    pred_age = "3.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "1.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "1.0",
+    pred_age = "5.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "1.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "1.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "2.0",
+    pred_age = "3.0",
+    pred_race = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '4.0',
+    pred_sex = "2.0",
+    pred_race = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "2.0",
+    pred_age = "5.0",
+    pred_race = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '6.0',
+    pred_sex = "2.0",
+    pred_race = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '7.0',
+    pred_sex = "2.0",
+    pred_race = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "3.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "2.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "5.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "2.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "2.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions
+)
+
+q67_all_model_summaries = rbind(
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "1.0",
+    pred_age = "3.0",
+    pred_race = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '4.0',
+    pred_sex = "1.0",
+    pred_race = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "1.0",
+    pred_age = "5.0",
+    pred_race = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '6.0',
+    pred_sex = "1.0",
+    pred_race = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '7.0',
+    pred_sex = "1.0",
+    pred_race = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "1.0",
+    pred_age = "3.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "1.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "1.0",
+    pred_age = "5.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "1.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "1.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "2.0",
+    pred_age = "3.0",
+    pred_race = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '4.0',
+    pred_sex = "2.0",
+    pred_race = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "2.0",
+    pred_age = "5.0",
+    pred_race = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '6.0',
+    pred_sex = "2.0",
+    pred_race = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '7.0',
+    pred_sex = "2.0",
+    pred_race = 'All',
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "3.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "2.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "5.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "2.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "2.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats
+)
+
+vis_dt_rf_q67=q67_state_preds
+vis_dt_rf_q67_summmary_stats=q67_all_model_summaries
+
+vis_dt_rf_q67_summmary_stats[, `:=`(
+  label = paste0("ICC: ", oob_icc, " (p-val: ", oob_icc_pval,"; coverage: ", round(oob_coverage,2), ")"),
+  x = vis_dt_rf_q67[,min(real_prev)],
+  y = vis_dt_rf_q67[,max(norm_oob_pe)]
+  )]
+
+vis_dt_rf_q67[, pred_model := factor(pred_model, levels = c('Logit','RF'), labels = c("Logit","RF"))]
+vis_dt_rf_q67[, pred_sex := factor(pred_sex, levels = c('1.0','2.0'), labels = c("Female","Male"))]
+vis_dt_rf_q67[, pred_age := factor(pred_age, levels = c('3.0','4.0','5.0','6.0','7.0'), labels = c("14yo","15yo","16yo","17yo","18+yo"))]
+
+vis_dt_rf_q67_summmary_stats[, pred_sex := factor(pred_sex, levels = c('1.0','2.0'), labels = c("Female","Male"))]
+vis_dt_rf_q67_summmary_stats[, pred_age := factor(pred_age, levels = c('3.0','4.0','5.0','6.0','7.0'), labels = c("14yo","15yo","16yo","17yo","18+yo"))]
+    
+gp <- ggplot(vis_dt_rf_q67, aes(x=real_prev, ymin=norm_oob_lb, y=norm_oob_pe, ymax=norm_oob_ub, label=State, color=pred_model)) + 
+  geom_pointrange() + geom_abline(intercept=0, slope=1, linetype = "dashed") + 
+  facet_wrap(~pred_model+pred_sex+pred_age, ncol=5) + 
+  theme_bw() +    
+  geom_label(data=vis_dt_rf_q67_summmary_stats, aes(label=label, x=x, y=y, fill=oob_icc), 
+             vjust=0, hjust=0, inherit.aes=FALSE, color = "white", size=5) +
+  geom_smooth(method = "lm", se = FALSE, linetype = "dashed", ymin=0, fullrange=TRUE, n=2) +
+  scale_x_continuous(expand = c(0,0), limits=c(0, .45)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
+  scale_y_continuous(expand = c(0,0), limits=c(0, .45)) +
+  #scale_color_manual(values = icc_colors, guide = guide_legend(title = "ICC")) +
+  ggtitle("Comparison of the ICC from Estimates of the Proportion of LGB-identity for each State Segregated by Age") +
+  xlab("True YRBS Point Estimate") +
+  ylab("Prediction Interval") +
+  theme(strip.text=element_text(size=15)) +
+  theme(plot.title=element_text(hjust=0, size=18)) +
+  theme(axis.text=element_text(size=15),
+        axis.title=element_text(size=15)) +
+  guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_R_Sex/sexRF-sex-age.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+
+```
+#Sex Model - Sex-Race-Age Aggregated
+```
+q67_state_preds = rbind(
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "1.0",
+    pred_age = "3.0",
+    pred_race = "1.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '4.0',
+    pred_sex = "1.0",
+    pred_race = "1.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "1.0",
+    pred_age = "5.0",
+    pred_race = "1.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '6.0',
+    pred_sex = "1.0",
+    pred_race = "1.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '7.0',
+    pred_sex = "1.0",
+    pred_race = "1.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "1.0",
+    pred_age = "3.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "1.0",
+    pred_race = "1.0",
+    pred_model = 'RF', pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "1.0",
+    pred_age = "5.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "1.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "1.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "1.0",
+    pred_age = "3.0",
+    pred_race = "2.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '4.0',
+    pred_sex = "1.0",
+    pred_race = "2.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "1.0",
+    pred_age = "5.0",
+    pred_race = "2.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '6.0',
+    pred_sex = "1.0",
+    pred_race = "2.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '7.0',
+    pred_sex = "1.0",
+    pred_race = "2.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "1.0",
+    pred_age = "3.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "1.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "1.0",
+    pred_age = "5.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "1.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "1.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "1.0",
+    pred_age = "3.0",
+    pred_race = "3.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '4.0',
+    pred_sex = "1.0",
+    pred_race = "3.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "1.0",
+    pred_age = "5.0",
+    pred_race = "3.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '6.0',
+    pred_sex = "1.0",
+    pred_race = "3.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '7.0',
+    pred_sex = "1.0",
+    pred_race = "3.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "1.0",
+    pred_age = "3.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "1.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "1.0",
+    pred_age = "5.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "1.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "1.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "1.0",
+    pred_age = "3.0",
+    pred_race = "4.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '4.0',
+    pred_sex = "1.0",
+    pred_race = "4.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "1.0",
+    pred_age = "5.0",
+    pred_race = "4.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '6.0',
+    pred_sex = "1.0",
+    pred_race = "4.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '7.0',
+    pred_sex = "1.0",
+    pred_race = "4.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "1.0",
+    pred_age = "3.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "1.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "1.0",
+    pred_age = "5.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "1.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "1.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "2.0",
+    pred_age = "3.0",
+    pred_race = "1.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '4.0',
+    pred_sex = "2.0",
+    pred_race = "1.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "2.0",
+    pred_age = "5.0",
+    pred_race = "1.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '6.0',
+    pred_sex = "2.0",
+    pred_race = "1.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '7.0',
+    pred_sex = "2.0",
+    pred_race = "1.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "3.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "2.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "5.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "2.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "2.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "2.0",
+    pred_age = "3.0",
+    pred_race = "2.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '4.0',
+    pred_sex = "2.0",
+    pred_race = "2.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "2.0",
+    pred_age = "5.0",
+    pred_race = "2.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '6.0',
+    pred_sex = "2.0",
+    pred_race = "2.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '7.0',
+    pred_sex = "2.0",
+    pred_race = "2.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "3.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "2.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "5.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "2.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "2.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "2.0",
+    pred_age = "3.0",
+    pred_race = "3.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '4.0',
+    pred_sex = "2.0",
+    pred_race = "3.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "2.0",
+    pred_age = "5.0",
+    pred_race = "3.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '6.0',
+    pred_sex = "2.0",
+    pred_race = "3.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '7.0',
+    pred_sex = "2.0",
+    pred_race = "3.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "3.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "2.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "5.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "2.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "2.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "2.0",
+    pred_age = "3.0",
+    pred_race = "4.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '4.0',
+    pred_sex = "2.0",
+    pred_race = "4.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "2.0",
+    pred_age = "5.0",
+    pred_race = "4.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '6.0',
+    pred_sex = "2.0",
+    pred_race = "4.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '7.0',
+    pred_sex = "2.0",
+    pred_race = "4.0",
+    pred_model = 'Logit',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "3.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "2.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "5.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "2.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "2.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "General")$state_predictions
+)
+
+
+q67_all_model_summaries = rbind(
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "1.0",
+    pred_age = "3.0",
+    pred_race = "1.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '4.0',
+    pred_sex = "1.0",
+    pred_race = "1.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "1.0",
+    pred_age = "5.0",
+    pred_race = "1.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '6.0',
+    pred_sex = "1.0",
+    pred_race = "1.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '7.0',
+    pred_sex = "1.0",
+    pred_race = "1.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "1.0",
+    pred_age = "3.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '4.0',
+    pred_sex = "1.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "1.0",
+    pred_age = "5.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '6.0',
+    pred_sex = "1.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '7.0',
+    pred_sex = "1.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "1.0",
+    pred_age = "3.0",
+    pred_race = "2.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '4.0',
+    pred_sex = "1.0",
+    pred_race = "2.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "1.0",
+    pred_age = "5.0",
+    pred_race = "2.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '6.0',
+    pred_sex = "1.0",
+    pred_race = "2.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '7.0',
+    pred_sex = "1.0",
+    pred_race = "2.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "1.0",
+    pred_age = "3.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '4.0',
+    pred_sex = "1.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "1.0",
+    pred_age = "5.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '6.0',
+    pred_sex = "1.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '7.0',
+    pred_sex = "1.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "1.0",
+    pred_age = "3.0",
+    pred_race = "3.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '4.0',
+    pred_sex = "1.0",
+    pred_race = "3.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "1.0",
+    pred_age = "5.0",
+    pred_race = "3.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '6.0',
+    pred_sex = "1.0",
+    pred_race = "3.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '7.0',
+    pred_sex = "1.0",
+    pred_race = "3.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "1.0",
+    pred_age = "3.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '4.0',
+    pred_sex = "1.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "1.0",
+    pred_age = "5.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '6.0',
+    pred_sex = "1.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '7.0',
+    pred_sex = "1.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "1.0",
+    pred_age = "3.0",
+    pred_race = "4.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '4.0',
+    pred_sex = "1.0",
+    pred_race = "4.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "1.0",
+    pred_age = "5.0",
+    pred_race = "4.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '6.0',
+    pred_sex = "1.0",
+    pred_race = "4.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '7.0',
+    pred_sex = "1.0",
+    pred_race = "4.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "1.0",
+    pred_age = "3.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '4.0',
+    pred_sex = "1.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "1.0",
+    pred_age = "5.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '6.0',
+    pred_sex = "1.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '7.0',
+    pred_sex = "1.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "2.0",
+    pred_age = "3.0",
+    pred_race = "1.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '4.0',
+    pred_sex = "2.0",
+    pred_race = "1.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "2.0",
+    pred_age = "5.0",
+    pred_race = "1.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '6.0',
+    pred_sex = "2.0",
+    pred_race = "1.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '7.0',
+    pred_sex = "2.0",
+    pred_race = "1.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "2.0",
+    pred_age = "3.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '4.0',
+    pred_sex = "2.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "2.0",
+    pred_age = "5.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '6.0',
+    pred_sex = "2.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '7.0',
+    pred_sex = "2.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "2.0",
+    pred_age = "3.0",
+    pred_race = "2.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '4.0',
+    pred_sex = "2.0",
+    pred_race = "2.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "2.0",
+    pred_age = "5.0",
+    pred_race = "2.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '6.0',
+    pred_sex = "2.0",
+    pred_race = "2.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '7.0',
+    pred_sex = "2.0",
+    pred_race = "2.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "2.0",
+    pred_age = "3.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '4.0',
+    pred_sex = "2.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "2.0",
+    pred_age = "5.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '6.0',
+    pred_sex = "2.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '7.0',
+    pred_sex = "2.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "2.0",
+    pred_age = "3.0",
+    pred_race = "3.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '4.0',
+    pred_sex = "2.0",
+    pred_race = "3.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "2.0",
+    pred_age = "5.0",
+    pred_race = "3.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '6.0',
+    pred_sex = "2.0",
+    pred_race = "3.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '7.0',
+    pred_sex = "2.0",
+    pred_race = "3.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "2.0",
+    pred_age = "3.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '4.0',
+    pred_sex = "2.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "2.0",
+    pred_age = "5.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '6.0',
+    pred_sex = "2.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '7.0',
+    pred_sex = "2.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "2.0",
+    pred_age = "3.0",
+    pred_race = "4.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '4.0',
+    pred_sex = "2.0",
+    pred_race = "4.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "2.0",
+    pred_age = "5.0",
+    pred_race = "4.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '6.0',
+    pred_sex = "2.0",
+    pred_race = "4.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '7.0',
+    pred_sex = "2.0",
+    pred_race = "4.0",
+    pred_model = 'Logit',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "2.0",
+    pred_age = "3.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '4.0',
+    pred_sex = "2.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_sex = "2.0",
+    pred_age = "5.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '6.0',
+    pred_sex = "2.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_prevalence_preds, 
+    pred_age = '7.0',
+    pred_sex = "2.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "General")$summary_stats
+)
+```
+```
+vis_dt_rf_q67=q67_state_preds
+vis_dt_rf_q67_summmary_stats=q67_all_model_summaries
+
+vis_dt_rf_q67_summmary_stats[, `:=`(
+  label = paste0("ICC: ", oob_icc, " (p-val: ", oob_icc_pval,"; coverage: ", round(oob_coverage,2), ")"),
+  x = vis_dt_rf_q67[,min(real_prev)],
+  y = vis_dt_rf_q67[,max(norm_oob_pe)]
+  )]
+
+vis_dt_rf_q67[, pred_model := factor(pred_model, levels = c('Logit','RF'), labels = c("Logit","RF"))]
+vis_dt_rf_q67[, pred_sex := factor(pred_sex, levels = c('1.0','2.0'), labels = c("Female","Male"))]
+vis_dt_rf_q67[, pred_race := factor(pred_race, levels = c('1.0','2.0','3.0','4.0'), labels = c("White","Black","Latino","Other"))]
+vis_dt_rf_q67[, pred_age := factor(pred_age, levels = c('3.0','4.0','5.0','6.0','7.0'), labels = c("14yo","15yo","16yo","17yo","18+yo"))]
+
+vis_dt_rf_q67_summmary_stats[, pred_sex := factor(pred_sex, levels = c('1.0','2.0'), labels = c("Female","Male"))]
+vis_dt_rf_q67_summmary_stats[, pred_race := factor(pred_race, levels = c('1.0','2.0','3.0','4.0'), labels = c("White","Black","Latino","Other"))]
+vis_dt_rf_q67_summmary_stats[, pred_age := factor(pred_age, levels = c('3.0','4.0','5.0','6.0','7.0'), labels = c("14yo","15yo","16yo","17yo","18+yo"))]
+
+gp <- ggplot(vis_dt_rf_q67[pred_model=="Logit" & pred_sex=="Female"], aes(x=real_prev, ymin=norm_oob_lb, y=norm_oob_pe, ymax=norm_oob_ub, label=State)) + 
+  geom_pointrange() + geom_abline(intercept=0, slope=1, linetype = "dashed") + 
+  facet_wrap(~pred_race+pred_age, ncol=5) + 
+  theme_bw() +    
+  geom_label(data=vis_dt_rf_q67_summmary_stats[pred_model=="Logit" & pred_sex=="Female"], aes(label=label, x=x, y=y, fill=oob_icc), 
+             vjust=0, hjust=0, inherit.aes=FALSE, color = "white", size=5) +
+
+  #scale_color_manual(values = icc_colors, guide = guide_legend(title = "ICC")) +
+  ggtitle("Comparison of the ICC from Logit Estimates of the Proportion of Female LGB-identity for each State Segregated by Race and Age") +
+  xlab("True YRBS Point Estimate") +
+  geom_smooth(method = "lm", se = FALSE, linetype = "dashed", ymin=0, fullrange=TRUE, n=2) +
+  scale_x_continuous(expand = c(0,0), limits=c(0, 1)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
+  scale_y_continuous(expand = c(0,0), limits=c(0, 1)) +
+  ylab("Prediction Interval") +
+  theme(strip.text=element_text(size=15)) +
+  theme(plot.title=element_text(hjust=0, size=18)) +
+  theme(axis.text=element_text(size=15),
+        axis.title=element_text(size=15)) +
+  guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_R_Limits/generalLogit-sexF-race-age.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+
+gp <- ggplot(vis_dt_rf_q67[pred_model=="RF" & pred_sex=="Female"], aes(x=real_prev, ymin=norm_oob_lb, y=norm_oob_pe, ymax=norm_oob_ub, label=State)) + 
+  geom_pointrange() + geom_abline(intercept=0, slope=1, linetype = "dashed") + 
+  facet_wrap(~pred_race+pred_age, ncol=5) + 
+  theme_bw() +    
+  geom_label(data=vis_dt_rf_q67_summmary_stats[pred_model=="RF" & pred_sex=="Female"], aes(label=label, x=x, y=y, fill=oob_icc), 
+             vjust=0, hjust=0, inherit.aes=FALSE, color = "white", size=5) +
+
+  #scale_color_manual(values = icc_colors, guide = guide_legend(title = "ICC")) +
+  ggtitle("Comparison of the ICC from Random Forest Estimates of the Proportion of Female LGB-identity for each State Segregated by Race and Age") +
+  xlab("True YRBS Point Estimate") +
+  ylab("Prediction Interval") +
+  geom_smooth(method = "lm", se = FALSE, linetype = "dashed", ymin=0, fullrange=TRUE, n=2) +
+  scale_x_continuous(expand = c(0,0), limits=c(0, 1)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
+  scale_y_continuous(expand = c(0,0), limits=c(0, 1)) +
+  theme(strip.text=element_text(size=15)) +
+  theme(plot.title=element_text(hjust=0, size=18)) +
+  theme(axis.text=element_text(size=15),
+        axis.title=element_text(size=15)) +
+  guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_R_Limits/generalRF-sexF-race-age.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+
+gp <- ggplot(vis_dt_rf_q67[pred_model=="Logit" & pred_sex=="Male"], aes(x=real_prev, ymin=norm_oob_lb, y=norm_oob_pe, ymax=norm_oob_ub, label=State)) + 
+  geom_pointrange() + geom_abline(intercept=0, slope=1, linetype = "dashed") + 
+  facet_wrap(~pred_race+pred_age, ncol=5) + 
+  theme_bw() +    
+  geom_label(data=vis_dt_rf_q67_summmary_stats[pred_model=="Logit" & pred_sex=="Male"], aes(label=label, x=x, y=y, fill=oob_icc), 
+             vjust=0, hjust=0, inherit.aes=FALSE, color = "white", size=5) +
+
+  #scale_color_manual(values = icc_colors, guide = guide_legend(title = "ICC")) +
+  ggtitle("Comparison of the ICC from Logit Estimates of the Proportion of Male LGB-identity for each State Segregated by Race and Age") +
+  xlab("True YRBS Point Estimate") +
+  ylab("Prediction Interval") +
+  geom_smooth(method = "lm", se = FALSE, linetype = "dashed", ymin=0, fullrange=TRUE, n=2) +
+  scale_x_continuous(expand = c(0,0), limits=c(0, 1)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
+  scale_y_continuous(expand = c(0,0), limits=c(0, 1)) +
+  theme(strip.text=element_text(size=15)) +
+  theme(plot.title=element_text(hjust=0, size=18)) +
+  theme(axis.text=element_text(size=15),
+        axis.title=element_text(size=15)) +
+  guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_R_Limits/generalLogit-sexM-race-age.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+
+gp <- ggplot(vis_dt_rf_q67[pred_model=="RF" & pred_sex=="Male"], aes(x=real_prev, ymin=norm_oob_lb, y=norm_oob_pe, ymax=norm_oob_ub, label=State)) + 
+  geom_pointrange() + geom_abline(intercept=0, slope=1, linetype = "dashed") + 
+  facet_wrap(~pred_race+pred_age, ncol=5) + 
+  theme_bw() +    
+  geom_label(data=vis_dt_rf_q67_summmary_stats[pred_model=="RF" & pred_sex=="Male"], aes(label=label, x=x, y=y, fill=oob_icc), 
+             vjust=0, hjust=0, inherit.aes=FALSE, color = "white", size=5) +
+
+  #scale_color_manual(values = icc_colors, guide = guide_legend(title = "ICC")) +
+  ggtitle("Comparison of the ICC from Random Forest Estimates of the Proportion of Male LGB-identity for each State Segregated by Race and Age") +
+  xlab("True YRBS Point Estimate") +
+  ylab("Prediction Interval") +
+  geom_smooth(method = "lm", se = FALSE, linetype = "dashed", ymin=0, fullrange=TRUE, n=2) +
+  scale_x_continuous(expand = c(0,0), limits=c(0, 1)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
+  scale_y_continuous(expand = c(0,0), limits=c(0, 1)) +
+  theme(strip.text=element_text(size=15)) +
+  theme(plot.title=element_text(hjust=0, size=18)) +
+  theme(axis.text=element_text(size=15),
+        axis.title=element_text(size=15)) +
+  guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_R_Limits/generalRF-sexM-race-age.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
 ```
