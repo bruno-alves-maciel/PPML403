@@ -30,6 +30,7 @@ dat = rbind(dat,ldat)
 #dat = fread(file="C:/Users/ba493/OneDrive - Yale University/YRBS/output/logit_iccs_all.csv")
 #q67_prevalence_preds = dat[,Benchmark, by=c('State','Sex','Race','Age','Population2')]
 q67_prevalence_preds = dat[Model=="Logit",General, by=c('sitecode','sex','race4','age','Population', 'Model')]
+q67_prevalence_preds = dat[Model=="Logit",General, by=c('sitecode','sex','race4','age','Population', 'Model')]
 q67_sex=dat[Model=="RF",Sex, by=c('sitecode','sex','race4','age','Population', 'Model')]
 q67_race=dat[,Race, by=c('sitecode','sex','race4','age','Population', 'Model')]
 q67_age=dat[,Age, by=c('sitecode','sex','race4','age','Population', 'Model')]
