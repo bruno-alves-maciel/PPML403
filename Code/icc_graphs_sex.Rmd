@@ -15,7 +15,9 @@ library(printr)
 #### Load LOO State predictions from train_and_predict notebooks
 
 ```{r, warning=FALSE}
-dat = fread(file="C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Output/state_aggregated_rf_predictions.csv")
+#dat = fread(file="C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Output/state_aggregated_rf_predictions_weighted.csv")
+dat = fread(file="C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Output/compiled_rf_data_weighted.csv")
+
 dat$Model <- 'RF'
 ldat = fread(file="C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Output/compiled_logit_data.csv")
 ldat$Model <-'Logit'
@@ -29,7 +31,7 @@ dat = rbind(dat,ldat)
 #dat = fread(file="C:/Users/ba493/OneDrive - Yale University/YRBS/output/logit_iccs_race_age.csv")
 #dat = fread(file="C:/Users/ba493/OneDrive - Yale University/YRBS/output/logit_iccs_all.csv")
 #q67_prevalence_preds = dat[,Benchmark, by=c('State','Sex','Race','Age','Population2')]
-q67_prevalence_preds = dat[Model=="Logit",General, by=c('sitecode','sex','race4','age','Population', 'Model')]
+q67_general = dat[Model=="RF",General, by=c('sitecode','sex','race4','age','Population', 'Model')]
 q67_prevalence_preds = dat[Model=="Logit",General, by=c('sitecode','sex','race4','age','Population', 'Model')]
 q67_sex=dat[Model=="RF",Sex, by=c('sitecode','sex','race4','age','Population', 'Model')]
 q67_race=dat[,Race, by=c('sitecode','sex','race4','age','Population', 'Model')]
@@ -1615,7 +1617,7 @@ q67_state_preds = rbind(
     pred_col = "General")$state_predictions,
   get_eval_stats(
     true_prevalences = q67_true_prevalences,
-    prevalence_preds = q67_prevalence_preds, 
+    prevalence_preds = q67_general, 
     pred_sex = 'All',
     pred_race = "All",
     pred_age = 'All',
@@ -1634,7 +1636,7 @@ q67_all_model_summaries = rbind(
     pred_col = "General")$summary_stats,
   get_eval_stats(
     true_prevalences = q67_true_prevalences,
-    prevalence_preds = q67_prevalence_preds, 
+    prevalence_preds = q67_general, 
     pred_sex = 'All',
     pred_race = "All",
     pred_age = 'All',
@@ -1678,7 +1680,7 @@ gp <- ggplot(vis_dt_rf_q67, aes(x=real_prev, ymin=norm_oob_lb, y=norm_oob_pe, ym
   theme(axis.text=element_text(size=15),
         axis.title=element_text(size=15)) +
   guides(fill='none')
-ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_R_Limits/general.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_R_Limits/generalRF-general.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
 
 ```
 #General Model - Sex Aggregated
@@ -1702,7 +1704,7 @@ q67_state_preds = rbind(
     pred_col = "General")$state_predictions,
   get_eval_stats(
     true_prevalences = q67_true_prevalences,
-    prevalence_preds = q67_prevalence_preds, 
+    prevalence_preds = q67_general, 
     pred_sex = '1.0',
     pred_race = "All",
     pred_age = 'All',
@@ -1710,7 +1712,7 @@ q67_state_preds = rbind(
     pred_col = "General")$state_predictions,
   get_eval_stats(
     true_prevalences = q67_true_prevalences,
-    prevalence_preds = q67_prevalence_preds, 
+    prevalence_preds = q67_general, 
     pred_sex = '2.0',
     pred_race = "All",
     pred_age = 'All',
@@ -1737,7 +1739,7 @@ q67_all_model_summaries = rbind(
     pred_col = "General")$summary_stats,
   get_eval_stats(
     true_prevalences = q67_true_prevalences,
-    prevalence_preds = q67_prevalence_preds, 
+    prevalence_preds = q67_general, 
     pred_sex = '1.0',
     pred_race = "All",
     pred_age = 'All',
@@ -1745,7 +1747,7 @@ q67_all_model_summaries = rbind(
     pred_col = "General")$summary_stats,
   get_eval_stats(
     true_prevalences = q67_true_prevalences,
-    prevalence_preds = q67_prevalence_preds, 
+    prevalence_preds = q67_general, 
     pred_sex = '2.0',
     pred_race = "All",
     pred_age = 'All',

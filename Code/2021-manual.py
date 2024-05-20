@@ -171,7 +171,7 @@ r'''
            'q24_is_missing', 'q28_is_missing', 'q47_is_missing', 'q65_is_missing',
            'q77_is_missing', 'q78_is_missing']'''
 
-dl = pd.read_csv(ROOT_DIR+r'output/temp21.csv',index_col=0)
+dl = pd.read_csv(ROOT_DIR+r'Output/temp21.csv',index_col=0)
 
 #dl=q66_dt.copy()
 col = dl.columns[~dl.applymap(type).eq(str).any()]
