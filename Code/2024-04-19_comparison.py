@@ -19,7 +19,10 @@ models = ['G.Logit', 'G.RF', 'S.RF','R.RF','A.RF','S-R.RF','S-A.RF','R-A.RF']
 
 logit = pd.read_csv(ROOT_DIR+r'Output/logit_benchmark_metrics.csv',index_col=0)
 logit['Model'] = 'General_Logit'
-rf = pd.read_csv(ROOT_DIR+r'Output/rf_metrics.csv',index_col=0)
+#rf = pd.read_csv(ROOT_DIR+r'Output/rf_metrics.csv',index_col=0)
+#rf = pd.read_csv(ROOT_DIR+r'Output/rf_metrics_weighted_sex.csv',index_col=0)
+rf = pd.read_csv(ROOT_DIR+r'Output/rf_metrics_noq64.csv',index_col=0)
+
 
 #icc_compare = pd.concat([logit,rf],axis=0)
 icc_compare = pd.concat([logit[['Sex','Race','Age','W.Population','Population','ICC']],rf.loc[rf['Model']=='General_RF','ICC'],rf.loc[rf['Model']=='Sex_RF','ICC'],rf.loc[rf['Model']=='Race_RF','ICC'],rf.loc[rf['Model']=='Age_RF','ICC'],rf.loc[rf['Model']=='Sex-Race_RF','ICC'],rf.loc[rf['Model']=='Sex-Age_RF','ICC'],rf.loc[rf['Model']=='Race-Age_RF','ICC']],axis=1)

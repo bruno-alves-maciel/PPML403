@@ -132,6 +132,9 @@ def compile_rf_metrics(dl:pd.DataFrame(), model:str):
     metrics['Model'] = model+'_RF'
     return metrics
 
+metrics = compile_rf_metrics(pd.read_csv(ROOT_DIR+'Output/sex_predictions_noq64.csv',index_col=0),'Sex')
+
+r'''
 metrics = compile_rf_metrics(read_csv(path = ROOT_DIR+r'Output/', filename='partial_full'), model = 'General')
 metrics = pd.concat([metrics, compile_rf_metrics(read_csv(path=ROOT_DIR+'Output/',filename='sex_predictions'),'Sex')],axis=0)
 metrics = pd.concat([metrics, compile_rf_metrics(read_csv(path=ROOT_DIR+'Output/',filename='race_predictions'),'Race')],axis=0)
@@ -139,7 +142,7 @@ metrics = pd.concat([metrics, compile_rf_metrics(read_csv(path=ROOT_DIR+'Output/
 metrics = pd.concat([metrics, compile_rf_metrics(read_csv(path=ROOT_DIR+'Output/',filename='age_predictions'),'Sex-Race')],axis=0)
 metrics = pd.concat([metrics, compile_rf_metrics(read_csv(path=ROOT_DIR+'Output/',filename='age_predictions'),'Sex-Age')],axis=0)
 metrics = pd.concat([metrics, compile_rf_metrics(read_csv(path=ROOT_DIR+'Output/',filename='age_predictions'),'Race-Age')],axis=0)
-
+'''
 
 #metrics.to_csv(ROOT_DIR+r'Output/logit_benchmark_metrics.csv')
 metrics.to_csv(ROOT_DIR+r'Output/rf_metrics.csv')

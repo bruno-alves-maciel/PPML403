@@ -26,7 +26,7 @@ ROOT_DIR = os.getcwd() + r'/../'
 def gen_loo_preds_for_state(state:str,
                             X: pd.DataFrame,
                             y: pd.Series(),
-                            dt: pd.Series()):
+                            dt: pd.Series(), weights:pd.Series = None):
     # Filter data to leave out the state we are going to make LOO predictions for.
       # This ensures no data from this state is used for training the model.
       #Try MD, sex==2
@@ -34,6 +34,8 @@ def gen_loo_preds_for_state(state:str,
       
       X_filtered = X[dt.values != state]
       Y_filtered = y[dt.values != state]
+      #weights = weights[dt.values != state]
+      weights=None
       
       if len(X_filtered) == 0:
           return len(X[dt.values == state])*[0]
@@ -41,7 +43,7 @@ def gen_loo_preds_for_state(state:str,
 #      clf = RandomForestClassifier(n_estimators=90,max_depth=14,min_samples_split=10,max_features=round(len(X_filtered.columns)/3),n_jobs=-1, random_state = 13, verbose=0)
       clf = RandomForestClassifier(n_estimators=150,max_depth=14,min_samples_split=15,max_features=round(len(X_filtered.columns)/3),n_jobs=-1, random_state = 13, verbose=1)
     
-      clf.fit(X_filtered,Y_filtered)
+      clf.fit(X_filtered,Y_filtered, sample_weight = weights)
       y_p = clf.predict_proba(X[dt.values == state])
       
       if len(y_p) <= 1: return [0]
@@ -122,7 +124,7 @@ dl.to_csv(ROOT_DIR+r'Output/general_predictions.csv')
 for x in pd.unique(dl['sex']):       #Sex
     dl_x = dl[dl['sex']==x]
     #X = dl_x[dl_x.columns[~dl_x.columns.isin(ids)]].drop(['LGB_id','q65','q65_is_missing','sexpart','sexpart2','General','Sex', 'Age', 'Race','Sex-Race','Sex-Age','Race-Age'],axis=1)
-    X = dl_x[dl_x.columns[~dl_x.columns.isin(ids)]].drop(['LGB_id','q65','q65_is_missing','sexpart','sexpart2'],axis=1)
+    X = dl_x[dl_x.columns[~dl_x.columns.isin(ids)]].drop(['LGB_id','q65','q65_is_missing','sexpart','sexpart2','sexpart_is_missing','sexpart2_is_missing', 'q64','q64_is_missing'],axis=1)
     y = dl_x['LGB_id']
     w = dl_x['weight']
 
@@ -132,17 +134,17 @@ for x in pd.unique(dl['sex']):       #Sex
     X = pd.DataFrame(s_X,columns = ohe.get_feature_names_out())
     X = pd.concat([X.reset_index(drop=True),cont_X.reset_index(drop=True)],axis=1)
     for state in pd.unique(dl_x['sitecode']):
-        if len(dl[(dl['sex']==x)&(dl['sitecode']==state)]) > 0: dl.loc[(dl['sex']==x)&(dl['sitecode']==state),'Sex'] = gen_loo_preds_for_state(state, X, y, dl_x['sitecode'])
+        if len(dl[(dl['sex']==x)&(dl['sitecode']==state)]) > 0: dl.loc[(dl['sex']==x)&(dl['sitecode']==state),'Sex'] = gen_loo_preds_for_state(state, X, y, dl_x['sitecode'],w)
         for r in pd.unique(dl['race4']):
             c = [col for col in X.columns if 'race4' in col]
-            if len(dl[(dl['sex']==x)&(dl['sitecode']==state) &(dl['race4']==r)])>0: dl.loc[(dl['sex']==x)&(dl['sitecode']==state) &(dl['race4']==r),'Sex-Race'] = gen_loo_preds_for_state(state, X[(dl_x['race4']==r).values].drop(c,axis=1), y[dl_x['race4']==r], dl_x.loc[dl_x['race4']==r,'sitecode'])
+            if len(dl[(dl['sex']==x)&(dl['sitecode']==state) &(dl['race4']==r)])>0: dl.loc[(dl['sex']==x)&(dl['sitecode']==state) &(dl['race4']==r),'Sex-Race'] = gen_loo_preds_for_state(state, X[(dl_x['race4']==r).values].drop(c,axis=1), y[dl_x['race4']==r], dl_x.loc[dl_x['race4']==r,'sitecode'],dl_x.loc[dl_x['race4']==r,'weight'])
         for a in pd.unique(dl['age']):
             c = [col for col in X.columns if col[:3]=='age']
-            if len(dl[(dl['sex']==x)&(dl['sitecode']==state) &(dl['age']==a)])>0: dl.loc[(dl['sex']==x)&(dl['sitecode']==state) &(dl['age']==a),'Sex-Age'] = gen_loo_preds_for_state(state, X[(dl_x['age']==a).values].drop(c,axis=1), y[dl_x['age']==a], dl_x.loc[dl_x['age']==a,'sitecode'])
-dl.to_csv(ROOT_DIR+r'Output/sex_predictions.csv')
+            if len(dl[(dl['sex']==x)&(dl['sitecode']==state) &(dl['age']==a)])>0: dl.loc[(dl['sex']==x)&(dl['sitecode']==state) &(dl['age']==a),'Sex-Age'] = gen_loo_preds_for_state(state, X[(dl_x['age']==a).values].drop(c,axis=1), y[dl_x['age']==a], dl_x.loc[dl_x['age']==a,'sitecode'],dl_x.loc[dl_x['age']==a,'weight'])
+dl.to_csv(ROOT_DIR+r'Output/sex_predictions_noq64.csv')
 '''
 r'''
-dl=pd.read_csv(ROOT_DIR+r'Output/sex_predictions.csv',index_col=0)
+dl=pd.read_csv(ROOT_DIR+r'Output/sex_predictions_noq64.csv',index_col=0)
 
 col = dl.columns[~dl.applymap(type).eq(str).any()]
 col = [c for c in col if (dl[c]%1).sum()!=0][:-4]
