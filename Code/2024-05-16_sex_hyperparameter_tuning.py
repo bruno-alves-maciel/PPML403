@@ -42,9 +42,9 @@ def ICC(dll:pd.DataFrame()):
     dll['Type'] = 'Estimates'
     dt.loc[:,'Estimate'] = dt['Truth'].values
     dt.loc[:,'Type'] = 'Truth'
-    dt = pd.concat([dt,dll],axis=0)
+    dt = pd.concat([dt,dll],axis=0).reset_index(drop=True)
     dt.reset_index(drop=True,inplace=True)
-    return intraclass_corr(dt, targets='sitecode',raters='Type',ratings='Estimate').iloc[5,2]
+    return intraclass_corr(dt, targets='State',raters='Type',ratings='Estimate').iloc[5,2]
 
 #Calculates Mean Absolute Percentage Error weighted by the total weights of each state, rather than keeping each state with the 
 #  same weight relative to the other (which would be useful to ignore differences in sample size per state).
@@ -63,9 +63,11 @@ def CI(dt:pd.DataFrame()):
     dt['Within'] = [0 if (dt.loc[i,'Estimate'] < dt.loc[i,'CI'][0]) | (dt.loc[i,'Estimate'] > dt.loc[i,'CI'][1]) else 1 for i in dt.index]
     return dt['Within'].mean()
 
-def Loss(dl:pd.DataFrame(),group:list):
-    dl.loc[:,'Truth']=dl.loc[:,'LGB_id']*dl['weight'].values
-    dl.loc[:,'Estimate']=dl[model]*dl['weight'].values
+def Loss(dl:pd.DataFrame(),weights, dt_s, group = ['State']):
+    dl.loc[:,'Truth']=dl.loc[:,'Truth']*weights.values
+    dl.loc[:,'Estimate']=dl.loc[:,'Estimate']*weights.values
+    dl['weight']=weights.values
+    dl['State'] = dt_s.values
     
     dll = dl.groupby(group,as_index=False)[['weight','Truth','Estimate']].sum()
     dll['W.Estimate'] = dll['Estimate'].values
@@ -73,17 +75,17 @@ def Loss(dl:pd.DataFrame(),group:list):
     dll['Estimate'] = dll['Estimate']/dll['weight'].values
     
     icc = ICC(dll.copy())
-    mape =  MAPE(dll.copy())
+    #mape =  MAPE(dll.copy())
     
-    dll['CI'] = dl.groupby(group)['Estimate'].agg(confidence_interval).values
-    dll['WW'] = dl.groupby(group)['weight'].mean().values
+    #dll['CI'] = dl.groupby(group)['Estimate'].agg(confidence_interval).values
+    #dll['WW'] = dl.groupby(group)['weight'].mean().values
     
-    ci = CI(dll.copy())
+    #ci = CI(dll.copy())
     
-    we = dll['weight'].median()
-    pop = dl.groupby(group)['weight'].count().median()
+    #we = dll['weight'].median()
+    #pop = dl.groupby(group)['weight'].count().median()
     
-    return icc, mape, ci, we, pop
+    return icc
 
 def test_hype(X: pd.DataFrame, y: pd.Series(), dt: pd.Series(), w:pd.Series()=None):
     
@@ -96,7 +98,7 @@ def test_hype(X: pd.DataFrame, y: pd.Series(), dt: pd.Series(), w:pd.Series()=No
         'bootstrap': [True, False]
     }
     
-    error = 10e10
+    error = -10e10
     icc = -1000
     best_param = {'n_estimators': 0,
     'max_depth': 0,
@@ -132,9 +134,12 @@ def test_hype(X: pd.DataFrame, y: pd.Series(), dt: pd.Series(), w:pd.Series()=No
             acc = pd.DataFrame((y_te.values-y_p)**2)
             cur_err = cur_err + acc.sum()
             est = pd.concat([est,pd.DataFrame(y_p,columns=['Estimate'])],axis=0).reset_index(drop=True)
+        results = pd.DataFrame(y.values,columns = ['Truth'])
+        results['Estimate'] = est.values
+        metrics = Loss(results,w,dt)
         try:
-            if cur_err[0] < error:
-                error = cur_err[0]
+            if metrics > error:
+                error = metrics
                 best_param['n_estimators'] = n_est
                 best_param['max_depth'] = max_d
                 best_param['min_samples_split'] = min_ss
@@ -145,14 +150,14 @@ def test_hype(X: pd.DataFrame, y: pd.Series(), dt: pd.Series(), w:pd.Series()=No
             print('A')        
         
     print(error)
-    results = pd.DataFrame(y*w,columns = ['Truth'])
-    results['Estimate'] = y_p*w
-    metrics = Loss(results)
     
     del(clf,X,y,dt,X_filtered,Y_filtered)
     return y_p
 
-
+#{'n_estimators': 200, 'max_depth': 12, 'min_samples_split': 10, 'max_features': 169, 'bootstrap': False}
+#ICC = .79333
+#{'n_estimators': 100, 'max_depth': 16, 'min_samples_split': 2, 'max_features': 225, 'bootstrap': False}
+#F:{'n_estimators': 150, 'max_depth': 16, 'min_samples_split': 15, 'max_features': 168, 'bootstrap': False}
 
 
 ids = ['sitecode','weight','stratum','PSU']
@@ -193,6 +198,7 @@ col = [c for c in col if (dl[c]%1).sum()!=0]
 for c in col:
     dl[c] = pd.to_numeric(dl[c])
 
+'''
 def calc_frequencies(dl:pd.DataFrame, x = None, r = None, a = None):
     if x == None:
         if r == None:
@@ -239,6 +245,9 @@ for a in [3,4,5,6,7]:
     row = pd.DataFrame([[sex_dic['All'],'All races',age_dic[a],freq[0]*100,freq[1]*100]],columns = ['Sex','Race','Age',r'National weighted frequency (%)', r'Median state frequency (weighted %)'])
     frequency_table = pd.concat([frequency_table,row],axis=0).reset_index(drop=True)
 frequency_table.to_csv(ROOT_DIR+r'Output/frequency_table.csv')
+'''
+#Sex == 1: {'n_estimators': 150, 'max_depth': 16, 'min_samples_split': 15, 'max_features': 168, 'bootstrap': False}
+#Sex == 2: {'n_estimators': 100, 'max_depth': 16, 'min_samples_split': 2, 'max_features': 225, 'bootstrap': False}
 
 for x in pd.unique(dl['sex']):       #Sex
     dl_x = dl[dl['sex']==x]
@@ -252,7 +261,7 @@ for x in pd.unique(dl['sex']):       #Sex
     s_X = ohe.fit_transform(X.drop(col[1:],axis=1))
     X = pd.DataFrame(s_X,columns = ohe.get_feature_names_out())
     X = pd.concat([X.reset_index(drop=True),cont_X.reset_index(drop=True)],axis=1)
-    test_hype(X, y, dl_x['sitecode'])
+    test_hype(X, y, dl_x['sitecode'],dl_x['weight'])
     for state in pd.unique(dl_x['sitecode']):
         if len(dl[(dl['sex']==x)&(dl['sitecode']==state)]) > 0: dl.loc[(dl['sex']==x)&(dl['sitecode']==state),'Sex'] = test_hyper(state, X, y, dl_x['sitecode'],w)
         for r in pd.unique(dl['race4']):

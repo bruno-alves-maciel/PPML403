@@ -16,7 +16,7 @@ library(printr)
 
 ```{r, warning=FALSE}
 #dat = fread(file="C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Output/state_aggregated_rf_predictions_weighted.csv")
-dat = fread(file="C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Output/compiled_rf_data_weighted.csv")
+dat = fread(file="C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Output/compiled_rf_data.csv")
 
 dat$Model <- 'RF'
 ldat = fread(file="C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Output/compiled_logit_data.csv")

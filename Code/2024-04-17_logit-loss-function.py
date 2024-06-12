@@ -132,7 +132,8 @@ def compile_rf_metrics(dl:pd.DataFrame(), model:str):
     metrics['Model'] = model+'_RF'
     return metrics
 
-metrics = compile_rf_metrics(pd.read_csv(ROOT_DIR+'Output/sex_predictions_noq64.csv',index_col=0),'Sex')
+metrics = compile_rf_metrics(read_csv(filename='sex_predictions_weighted'),'Sex')
+#metrics = compile_rf_metrics(pd.read_csv(ROOT_DIR+'Output/sex_predictions_noq64.csv',index_col=0),'Sex')
 
 r'''
 metrics = compile_rf_metrics(read_csv(path = ROOT_DIR+r'Output/', filename='partial_full'), model = 'General')
@@ -145,4 +146,5 @@ metrics = pd.concat([metrics, compile_rf_metrics(read_csv(path=ROOT_DIR+'Output/
 '''
 
 #metrics.to_csv(ROOT_DIR+r'Output/logit_benchmark_metrics.csv')
+metrics.to_csv(ROOT_DIR+r'Output/rf_metrics_weighted.csv')
 metrics.to_csv(ROOT_DIR+r'Output/rf_metrics.csv')
