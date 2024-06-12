@@ -23,9 +23,13 @@ def read_csv(path:str = ROOT_DIR+r'Output/', filename:str = r'partial_full'):
     os.remove(path+filename+'.csv')
     return dl
 
-dl = read_csv(filename='age_predictions')
+#dl = read_csv(filename='age_predictions')
+#dl = read_csv(filename='sex_predictions_weighted')
+dl = read_csv(filename='sex_predictions_noq64')
+
 dl['W.T'] = dl['LGB_id']*dl['weight']
 est = ['General','Sex','Age', 'Race', 'Sex-Race', 'Sex-Age', 'Race-Age']
+est = ['Sex','Sex-Race','Sex-Age']
 for c in est: dl.loc[:,c] = dl[c]*dl['weight']
 dim = ['sitecode','sex','age','race4']
 
@@ -63,7 +67,8 @@ for d in ['sitecode']:
         
 st_total = st_total.fillna('All')
 st_total.reset_index(drop=True,inplace=True)
-st_total.to_csv(ROOT_DIR+r'Output/compiled_rf_data.csv')
+#st_total.to_csv(ROOT_DIR+r'Output/compiled_rf_data.csv')
+st_total.to_csv(ROOT_DIR+r'Output/compiled_rf_data_noq64.csv')
 
 
 cols = st_total.columns[4:-2]
