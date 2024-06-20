@@ -26,7 +26,7 @@ ROOT_DIR = os.getcwd() + r'/../'
 def gen_loo_preds_for_state(state:str,
                             X: pd.DataFrame,
                             y: pd.Series(),
-                            dt: pd.Series(), weights:pd.Series = None):
+                            dt: pd.Series(), weights:pd.Series = None, args={'n_estimators': 150, 'max_depth': 16, 'min_samples_split': 15, 'max_features': 168, 'bootstrap': False}):
     # Filter data to leave out the state we are going to make LOO predictions for.
       # This ensures no data from this state is used for training the model.
       #Try MD, sex==2
@@ -41,7 +41,7 @@ def gen_loo_preds_for_state(state:str,
           return len(X[dt.values == state])*[0]
       
 #      clf = RandomForestClassifier(n_estimators=90,max_depth=14,min_samples_split=10,max_features=round(len(X_filtered.columns)/3),n_jobs=-1, random_state = 13, verbose=0)
-      clf = RandomForestClassifier(n_estimators=150,max_depth=14,min_samples_split=15,max_features=round(len(X_filtered.columns)/3),n_jobs=-1, random_state = 13, verbose=1)
+      clf = RandomForestClassifier(**args,n_jobs=-1, random_state = 13, verbose=1)
     
       clf.fit(X_filtered,Y_filtered, sample_weight = weights)
       y_p = clf.predict_proba(X[dt.values == state])
