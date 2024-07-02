@@ -15,21 +15,13 @@ library(printr)
 #### Load LOO State predictions from train_and_predict notebooks
 
 ```{r, warning=FALSE}
-#dat = fread(file="C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Output/state_aggregated_rf_predictions_weighted.csv")
-dat = fread(file="C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Output/compiled_rf_data_weighted.csv")
+dat = fread(file="C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Output/compiled_rf_targets.csv")
 
 dat$Model <- 'RF'
 ldat = fread(file="C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Output/compiled_logit_data.csv")
 ldat$Model <-'Logit'
-dat = rbind(dat,ldat)
-q67_general = dat[Model=="RF",General, by=c('sitecode','sex','race4','age','Population', 'Model')]
-q67_prevalence_preds = dat[Model=="Logit",General, by=c('sitecode','sex','race4','age','Population', 'Model')]
+q67_prevalence_preds = ldat[Model=="Logit",General, by=c('sitecode','sex','race4','age','Population', 'Model')]
 q67_sex=dat[Model=="RF",Sex, by=c('sitecode','sex','race4','age','Population', 'Model')]
-q67_race=dat[,Race, by=c('sitecode','sex','race4','age','Population', 'Model')]
-q67_age=dat[,Age, by=c('sitecode','sex','race4','age','Population', 'Model')]
-q67_sex_race=dat[,`Sex-Race`, by=c('sitecode','sex','race4','age','Population', 'Model')]
-q67_sex_age=dat[,`Sex-Age`, by=c('sitecode','sex','race4','age','Population', 'Model')]
-q67_race_age=dat[,`Race-Age`, by=c('sitecode','sex','race4','age','Population', 'Model')]
 q67_true_prevalences = dat[,W.T,  by=c('sitecode','sex','race4','age','Population','Model')]
 
 print(nrow(q67_prevalence_preds))
@@ -61,10 +53,10 @@ get_eval_stats = function(true_prevalences, prevalence_preds, pred_sex, pred_rac
   # prediction intervals using empirical out-of-bag T distribtion
   pred_prev_by_state = rbindlist(lapply(pred_prev_by_state[, unique(sitecode)], function(s) {
 
-    oob_mean_bias = pred_prev_by_state[sitecode != s, mean(W.T - pred_prev)]
+    oob_mean_bias = pred_prev_by_state[sitecode != s & W.T > 0, mean(W.T - pred_prev)]
     #message(paste("oob_mean_bias:", oob_mean_bias))
-    oob_sd = pred_prev_by_state[sitecode != s, sd(W.T - pred_prev)]
-    oob_df = pred_prev_by_state[sitecode != s, .N] - 1
+    oob_sd = pred_prev_by_state[sitecode != s & W.T > 0, sd(W.T - pred_prev)]
+    oob_df = pred_prev_by_state[sitecode != s & W.T > 0, .N] - 1
     
     real_prev_interval = binconf(pred_prev_by_state[sitecode == s, W.T*Population.x], 
                                  pred_prev_by_state[sitecode == s, Population.x])
@@ -91,7 +83,7 @@ get_eval_stats = function(true_prevalences, prevalence_preds, pred_sex, pred_rac
   )]
   
   # summary result dt
-  oob_icc_res = icc(pred_prev_by_state[, .(norm_oob_pe, real_prev)], model = "oneway", type = "agreement", unit = "average")
+  oob_icc_res = icc(pred_prev_by_state[real_prev > 0, .(norm_oob_pe, real_prev)], model = "oneway", type = "agreement", unit = "average")
   summary_dt = data.table(
     pred_sex, pred_race, pred_age, pred_model,
     oob_icc = round(oob_icc_res$value,3),
@@ -4952,6 +4944,17 @@ q67_state_preds = rbind(
     pred_col = "Sex")$state_predictions
 )
 
+q67_state_preds = rbind(
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex,
+    pred_sex = 'All',
+    pred_race = "All",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions
+)
+
 q67_all_model_summaries = rbind(
   get_eval_stats(
     true_prevalences = q67_true_prevalences,
@@ -4982,7 +4985,7 @@ vis_dt_rf_q67_summmary_stats[, `:=`(
 
 vis_dt_rf_q67[, pred_model := factor(pred_model, levels = c('Logit','RF'), labels = c("Logit","RF"))]
 
-gp <- ggplot(vis_dt_rf_q67, aes(x=real_prev, ymin=norm_oob_lb, y=norm_oob_pe, ymax=norm_oob_ub, label=State, color=pred_model)) + 
+gp <- ggplot(vis_dt_rf_q67[real_prev > 0,], aes(x=real_prev, ymin=norm_oob_lb, y=norm_oob_pe, ymax=norm_oob_ub, label=State, color=pred_model)) + 
   geom_pointrange() + geom_abline(intercept=0, slope=1, linetype = "dashed") + 
   facet_wrap(~pred_model, ncol=2) + 
   theme_bw() +    
@@ -4992,15 +4995,21 @@ gp <- ggplot(vis_dt_rf_q67, aes(x=real_prev, ymin=norm_oob_lb, y=norm_oob_pe, ym
   geom_smooth(method = "lm", se = FALSE, linetype = "dashed", ymin=0, fullrange=TRUE, n=2) +
   scale_x_continuous(expand = c(0,0), limits=c(0, .25)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
   scale_y_continuous(expand = c(0,0), limits=c(0, .25)) +   #expand = c(num1,num2) => line of best fit stops being drawn at y = 25 + (25 - 7)*num1  + num2 = 25 + (25 - 7)*0 + 0 = 25
-  ggtitle("Comparison of the ICC from Estimates of the Proportion of LGB-identity for each State") +
+  ggtitle("Comparison of the ICC from Estimates of the Proportion of LGB-identity for each State + GA") +
   xlab("True YRBS Point Estimate") +
   ylab("Prediction Interval") +
+  #geom_hline(yintercept=vis_dt_rf_q67[State == 'AL',norm_oob_lb],color='orange',linetype='dashed',linewidth=1.5) + 
+  #geom_hline(yintercept=vis_dt_rf_q67[State == 'AL',norm_oob_pe],color='orange',linewidth=1.5) + 
+  #geom_hline(yintercept=vis_dt_rf_q67[State == 'GA',norm_oob_ub],color='orange',linetype='dashed',linewidth=1.5) + 
+  geom_hline(yintercept=vis_dt_rf_q67[State == 'GA',norm_oob_lb],color='green',linetype='dashed',linewidth=1.5) + 
+  geom_hline(yintercept=vis_dt_rf_q67[State == 'GA',norm_oob_pe],color='green',linewidth=1.5) + 
+  geom_hline(yintercept=vis_dt_rf_q67[State == 'GA',norm_oob_ub],color='green',linetype='dashed',linewidth=1.5) + 
   theme(strip.text=element_text(size=15)) +
   theme(plot.title=element_text(hjust=0, size=18)) +
   theme(axis.text=element_text(size=15),
         axis.title=element_text(size=15)) +
   guides(fill='none')
-ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_R_Weighted/sexRF-general.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_R_Targets/sexRF-GA.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
 
 ```
 #Sex Model - Sex Aggregated

@@ -38,7 +38,11 @@ def gen_loo_preds_for_state(state:str,
       # This ensures no data from this state is used for training the model.
       #Try MD, sex==2
       
-      
+      ex = [s for s in targets if s !=state]
+      X = X[~dt.isin(ex).values]
+      y = y[~dt.isin(ex).values]
+      weights = weights[~dt.isin(ex).values]
+      dt = dt[~dt.isin(ex).values]
       X_filtered = X[dt.values != state]
       Y_filtered = y[dt.values != state]
       weights = weights[dt.values != state]
@@ -49,11 +53,8 @@ def gen_loo_preds_for_state(state:str,
       clf = RandomForestClassifier(**args, n_jobs=-1, random_state = 13, verbose=1)
     
       clf.fit(X_filtered,Y_filtered, sample_weight = weights)
-      y_p = clf.predict_proba(X[dt.values == state])
+      y_p = clf.predict_proba(X[dt.values == state])[:,1]
       
-      if len(y_p) <= 1: return [0]
-      try: y_p = [x[1] for x in y_p]
-      except: return len(X[dt.values == state])*[0]
       del(clf,X,y,dt,X_filtered,Y_filtered)
       return y_p
 
@@ -82,12 +83,12 @@ def read_csv(path:str = ROOT_DIR+r'Output/', filename:str = r'complete-dl'):
     return dl
 
 def create_estimates():        
-    dl = pd.read_csv(ROOT_DIR+r'Output/target_input.csv',index_col=0)
+    dl = read_csv(filename='target_input')
     
     dl.loc[dl['age']<3, 'age'] = 3
     
     #dl=q66_dt.copy()
-    col = dl.columns[~dl.applymap(type).eq(str).any()]
+    col = dl.columns[~dl.map(type).eq(str).any()]
     
     col = [c for c in col if (dl[c]%1).sum()!=0]
     
@@ -113,30 +114,34 @@ def create_estimates():
         s_X = ohe.fit_transform(X.drop(col[1:],axis=1))
         X = pd.DataFrame(s_X,columns = ohe.get_feature_names_out())
         X = pd.concat([X.reset_index(drop=True),cont_X.reset_index(drop=True)],axis=1)
-        for state in pd.unique(dl_x.loc[dl_x['sitecode'].isin(targets),'sitecode']):
+        for state in pd.unique(dl_x['sitecode']):
             if len(dl[(dl['sex']==x)&(dl['sitecode']==state)]) > 0: dl.loc[(dl['sex']==x)&(dl['sitecode']==state),'Sex'] = gen_loo_preds_for_state(state, X, y, dl_x['sitecode'],w,args)
     
     dl.to_csv(ROOT_DIR+r'Output/target_estimates.csv')
 
+#create_estimates()
+
 def grouping(dl2: pd.DataFrame(), group,x='All',r='All',a='All'):
-    dll = dl2.groupby(group,as_index=False)[['weight','Estimate']].sum()
+    dll = dl2.groupby(group,as_index=False)[['weight','Estimate','W.T']].sum()
     dll['Estimate'] = dll['Estimate']/dll['weight'].values
+    dll['Truth'] = dll['W.T']/dll['weight'].values
     dll['Sex'] = x
     dll['Race'] = r
     dll['Age'] = a
     dll['Population'] = dl2.groupby(group)['weight'].count().values
     dll.rename({'sitecode':'State'},axis=1,inplace=True)
-    return dll[['State','Sex','Race','Age','Estimate','Population']]
+    return dll[['State','Sex','Race','Age','Estimate','Truth','Population']]
 
 def compile_estimates():
     dl=pd.read_csv(ROOT_DIR+r'Output/target_estimates.csv',index_col=0)
 
-    col = dl.columns[~dl.applymap(type).eq(str).any()]
+    col = dl.columns[~dl.map(type).eq(str).any()]
     col = [c for c in col if (dl[c]%1).sum()!=0][:-4]
     
     dl.loc[:,'Estimate']=dl['Sex']*dl['weight'].values
+    dl['W.T'] = dl['LGB_id']*dl['weight'].values
     
-    dt = pd.DataFrame(columns = ['State','Sex','Race','Age','Estimate','Population'])
+    dt = pd.DataFrame(columns = ['State','Sex','Race','Age','Estimate','Truth','Population'])
     
     dt = pd.concat([dt,grouping(dl,['sitecode'])],axis=0,ignore_index=True).reset_index(drop=True)
     
@@ -165,7 +170,8 @@ def compile_estimates():
 
 #dt[(dt['Sex']=='All').astype(int)+(dt['Race']=='All').astype(int)+(dt['Age']=='All').astype(int) >= 2]
     
-#compile_estimates()     
+compile_estimates()     
+
 def compile_medians():
     dl=read_csv(path = ROOT_DIR+r'Input/', filename = 'temp21')
 
@@ -277,7 +283,7 @@ def create_benchmark():
 #create_benchmark()
 
 def compile_benchmark():
-    dl=pd.read_csv(ROOT_DIR+r'Output/target_benchmarks.csv',index_col=0)
+    dl=read_csv(filename='target_benchmarks')
 
     col = dl.columns[~dl.applymap(type).eq(str).any()]
     col = [c for c in col if (dl[c]%1).sum()!=0][:-4]
