@@ -25,11 +25,14 @@ def read_csv(path:str = ROOT_DIR+r'Output/', filename:str = r'partial_full'):
 
 #dl = read_csv(filename='age_predictions')
 #dl = read_csv(filename='sex_predictions_weighted')
-dl = read_csv(filename='sex_predictions_noq64')
+#dl = read_csv(filename='sex_predictions_tuned_weighted')
+#dl = read_csv(filename='final_target_estimates')
+dl = pd.read_csv(ROOT_DIR+'Output/target_estimates.csv',index_col=0)
 
 dl['W.T'] = dl['LGB_id']*dl['weight']
 est = ['General','Sex','Age', 'Race', 'Sex-Race', 'Sex-Age', 'Race-Age']
 est = ['Sex','Sex-Race','Sex-Age']
+est=['Sex']
 for c in est: dl.loc[:,c] = dl[c]*dl['weight']
 dim = ['sitecode','sex','age','race4']
 
@@ -68,7 +71,8 @@ for d in ['sitecode']:
 st_total = st_total.fillna('All')
 st_total.reset_index(drop=True,inplace=True)
 #st_total.to_csv(ROOT_DIR+r'Output/compiled_rf_data.csv')
-st_total.to_csv(ROOT_DIR+r'Output/compiled_rf_data_noq64.csv')
+#st_total.to_csv(ROOT_DIR+r'Output/compiled_rf_data_tuned_weighted.csv')
+st_total.to_csv(ROOT_DIR+r'Output/compiled_rf_targets.csv')
 
 
 cols = st_total.columns[4:-2]

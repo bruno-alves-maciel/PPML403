@@ -132,6 +132,7 @@ def compile_rf_metrics(dl:pd.DataFrame(), model:str):
     metrics['Model'] = model+'_RF'
     return metrics
 
+
 metrics = compile_rf_metrics(pd.read_csv(ROOT_DIR+r'Output/sex_predictions_tuned_weighted.csv',index_col=0),'Sex')
 #metrics = compile_rf_metrics(pd.read_csv(ROOT_DIR+'Output/sex_predictions_noq64.csv',index_col=0),'Sex')
 
