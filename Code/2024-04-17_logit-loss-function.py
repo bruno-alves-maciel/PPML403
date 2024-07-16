@@ -92,6 +92,9 @@ def Loss(dl:pd.DataFrame(),group:list, model:str='General'):
     return icc, mape, ci, we, pop
     
 def compile_rf_metrics(dl:pd.DataFrame(), model:str):
+    
+    dl=dl[~dl['sitecode'].isin(targets)].reset_index(drop=True)
+    
     col = dl.columns[~dl.map(type).eq(str).any()]
     col = [c for c in col if (dl[c]%1).sum()!=0]
     for c in col:
@@ -133,7 +136,8 @@ def compile_rf_metrics(dl:pd.DataFrame(), model:str):
     return metrics
 
 
-metrics = compile_rf_metrics(pd.read_csv(ROOT_DIR+r'Output/sex_predictions_tuned_weighted.csv',index_col=0),'Sex')
+metrics = compile_rf_metrics(pd.read_csv(ROOT_DIR+r'Output/target_estimates_2024_07_16.csv',index_col=0),'Sex')
+#metrics = compile_rf_metrics(pd.read_csv(ROOT_DIR+r'Output/sex_predictions_tuned_weighted.csv',index_col=0),'Sex')
 #metrics = compile_rf_metrics(pd.read_csv(ROOT_DIR+'Output/sex_predictions_noq64.csv',index_col=0),'Sex')
 
 r'''
