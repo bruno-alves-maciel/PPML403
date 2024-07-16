@@ -39,13 +39,13 @@ def gen_loo_preds_for_state(state:str,
       #Try MD, sex==2
       
       ex = [s for s in targets if s !=state]
-      X = X[~dt.isin(ex).values]
-      y = y[~dt.isin(ex).values]
-      weights = weights[~dt.isin(ex).values]
-      dt = dt[~dt.isin(ex).values]
-      X_filtered = X[dt.values != state]
-      Y_filtered = y[dt.values != state]
-      weights = weights[dt.values != state]
+      X = X[~dt.isin(ex).values].reset_index(drop=True)
+      y = y[~dt.isin(ex).values].reset_index(drop=True)
+      weights = weights[~dt.isin(ex).values].reset_index(drop=True)
+      dt = dt[~dt.isin(ex).values].reset_index(drop=True)
+      X_filtered = X[dt.values != state].reset_index(drop=True)
+      Y_filtered = y[dt.values != state].reset_index(drop=True)
+      weights = weights[dt.values != state].reset_index(drop=True)
       
       if len(X_filtered) == 0:
           return len(X[dt.values == state])*[0]
@@ -53,6 +53,7 @@ def gen_loo_preds_for_state(state:str,
       clf = RandomForestClassifier(**args, n_jobs=-1, random_state = 13, verbose=1)
     
       clf.fit(X_filtered,Y_filtered, sample_weight = weights)
+      #clf.fit(X_filtered,Y_filtered)
       y_p = clf.predict_proba(X[dt.values == state])[:,1]
       
       del(clf,X,y,dt,X_filtered,Y_filtered)
@@ -98,28 +99,30 @@ def create_estimates():
     #{'n_estimators': 150, 'max_depth': 14, 'min_samples_split': 15, 'max_features': 232, 'bootstrap': True}
     
     for x in pd.unique(dl['sex']):       #Sex
-        dl_x = dl[dl['sex']==x]
+        dl_x = dl[dl['sex']==x].drop(['q65','q65_is_missing','q64','q64_is_missing'],axis=1).reset_index(drop=True)
         #X = dl_x[dl_x.columns[~dl_x.columns.isin(ids)]].drop(['LGB_id','q65','q65_is_missing','sexpart','sexpart2','sexpart_is_missing','sexpart2_is_missing', 'q64','q64_is_missing'],axis=1)
-        X = dl_x[dl_x.columns[~dl_x.columns.isin(ids)]].drop(['LGB_id','q65','q65_is_missing','q64','q64_is_missing'],axis=1)
+        X = dl_x[dl_x.columns[~dl_x.columns.isin(ids)]].drop(['LGB_id'],axis=1)
         y = dl_x['LGB_id']
         w = dl_x['weight']
         
         if x == 1:
-            args = {'n_estimators': 150, 'max_depth': 16, 'min_samples_split': 15, 'max_features': 168, 'bootstrap': False}
+            args = {'n_estimators': 200, 'max_depth': 16, 'min_samples_split': 15, 'max_features': 168, 'bootstrap': False}
         else:
-            args = {'n_estimators': 100, 'max_depth': 16, 'min_samples_split': 2, 'max_features': 225, 'bootstrap': False}
+            args = {'n_estimators': 100, 'max_depth': 14, 'min_samples_split': 10, 'max_features': 169, 'bootstrap': True}
     
         cont_X = dl_x[col[1:]]
+        missing = dl_x[[c for c in dl_x.columns if c[-11:]=="_is_missing"]]
         ohe = OneHotEncoder(dtype=bool,sparse_output=False)
-        s_X = ohe.fit_transform(X.drop(col[1:],axis=1))
+        s_X = ohe.fit_transform(X.drop(col[1:]+list(missing.columns),axis=1).reset_index(drop=True))
         X = pd.DataFrame(s_X,columns = ohe.get_feature_names_out())
         X = pd.concat([X.reset_index(drop=True),cont_X.reset_index(drop=True)],axis=1)
+        X = pd.concat([X.reset_index(drop=True),missing.reset_index(drop=True)],axis=1).reset_index(drop=True)
         for state in pd.unique(dl_x['sitecode']):
             if len(dl[(dl['sex']==x)&(dl['sitecode']==state)]) > 0: dl.loc[(dl['sex']==x)&(dl['sitecode']==state),'Sex'] = gen_loo_preds_for_state(state, X, y, dl_x['sitecode'],w,args)
     
     dl.to_csv(ROOT_DIR+r'Output/target_estimates.csv')
 
-#create_estimates()
+create_estimates()
 
 def grouping(dl2: pd.DataFrame(), group,x='All',r='All',a='All'):
     dll = dl2.groupby(group,as_index=False)[['weight','Estimate','W.T']].sum()
