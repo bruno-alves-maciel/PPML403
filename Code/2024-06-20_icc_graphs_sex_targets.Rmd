@@ -182,12 +182,12 @@ gp <- ggplot(vis_dt_rf_q67[real_prev > 0,], aes(x=real_prev, ymin=norm_oob_lb, y
   ggtitle("Comparison of the ICC from Estimates of the Proportion of LGB-identity for each State + GA") +
   xlab("True YRBS Point Estimate") +
   ylab("Prediction Interval") +
-  #geom_hline(yintercept=vis_dt_rf_q67[State == 'AL',norm_oob_lb],color='orange',linetype='dashed',linewidth=1.5) + 
-  #geom_hline(yintercept=vis_dt_rf_q67[State == 'AL',norm_oob_pe],color='orange',linewidth=1.5) + 
-  #geom_hline(yintercept=vis_dt_rf_q67[State == 'GA',norm_oob_ub],color='orange',linetype='dashed',linewidth=1.5) + 
-  geom_hline(yintercept=vis_dt_rf_q67[State == 'GA',norm_oob_lb],color='green',linetype='dashed',linewidth=1.5) + 
-  geom_hline(yintercept=vis_dt_rf_q67[State == 'GA',norm_oob_pe],color='green',linewidth=1.5) + 
-  geom_hline(yintercept=vis_dt_rf_q67[State == 'GA',norm_oob_ub],color='green',linetype='dashed',linewidth=1.5) + 
+  geom_hline(yintercept=vis_dt_rf_q67[State == 'AL',norm_oob_lb],color='orange',linetype='dashed',linewidth=1.5) + 
+  geom_hline(yintercept=vis_dt_rf_q67[State == 'AL',norm_oob_pe],color='orange',linewidth=1.5) + 
+  geom_hline(yintercept=vis_dt_rf_q67[State == 'AL',norm_oob_ub],color='orange',linetype='dashed',linewidth=1.5) + 
+  #geom_hline(yintercept=vis_dt_rf_q67[State == 'GA',norm_oob_lb],color='green',linetype='dashed',linewidth=1.5) + 
+  #geom_hline(yintercept=vis_dt_rf_q67[State == 'GA',norm_oob_pe],color='green',linewidth=1.5) + 
+  #geom_hline(yintercept=vis_dt_rf_q67[State == 'GA',norm_oob_ub],color='green',linetype='dashed',linewidth=1.5) + 
   theme(strip.text=element_text(size=15)) +
   theme(plot.title=element_text(hjust=0, size=18)) +
   theme(axis.text=element_text(size=15),
