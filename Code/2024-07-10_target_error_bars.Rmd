@@ -16,7 +16,7 @@ library(dplyr)
 #### Load LOO State predictions from train_and_predict notebooks
 
 ```{r, warning=FALSE}
-dat = fread(file="C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Output/compiled_rf_targets.csv")
+dat = fread(file="C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Output/compiled_rf_targets_2024_07_23.csv")
 
 dat$Model <- 'RF'
 
@@ -48,23 +48,23 @@ get_eval_stats = function(true_prevalences, prevalence_preds, pred_sex, pred_rac
   # prediction intervals using empirical out-of-bag T distribtion
   pred_prev_by_state = rbindlist(lapply(pred_prev_by_state[, unique(sitecode)], function(s) {
 
-    oob_mean_bias = pred_prev_by_state[sitecode != s & !(sitecode %in% targets), mean(W.T - pred_prev)]
-    #message(paste("oob_mean_bias:", oob_mean_bias))
-    oob_sd = pred_prev_by_state[sitecode != s & W.T > 0, sd(W.T - pred_prev)]
-    oob_df = pred_prev_by_state[sitecode != s & W.T > 0, .N] - 1
+    oob_mean_bias = pred_prev_by_state[!(sitecode %in% targets), mean(W.T - pred_prev)]
+    oob_sd = pred_prev_by_state[!(sitecode %in% targets), sd(W.T - pred_prev)]
+    oob_df = pred_prev_by_state[!(sitecode %in% targets), .N] - 1
     
     real_prev_interval = binconf(pred_prev_by_state[sitecode == s, W.T*Population.x], 
                                  pred_prev_by_state[sitecode == s, Population.x])
 
+    message(paste(s, oob_mean_bias, oob_df, oob_sd))
+    #print(s, oob_mean_bias,oob_df, oob_sd)
     return(data.table(
       State = s,
       real_prev = pred_prev_by_state[sitecode == s, W.T],
-      real_prev_lb = real_prev_interval[,"Lower"],
-      real_prev_ub = real_prev_interval[,"Upper"],
       # T out-of-bag method
       norm_oob_pe = pred_prev_by_state[sitecode == s, pred_prev + oob_mean_bias],
       norm_oob_lb = pred_prev_by_state[sitecode == s, pred_prev + oob_mean_bias - qt(0.975, oob_df)*oob_sd],
       norm_oob_ub = pred_prev_by_state[sitecode == s, pred_prev + oob_mean_bias + qt(0.975, oob_df)*oob_sd]
+      
     ))
 
   }))
@@ -128,13 +128,16 @@ vis_dt_rf_q67_summmary_stats[, `:=`(
   x = vis_dt_rf_q67[,min(real_prev)],
   y = vis_dt_rf_q67[,max(norm_oob_pe)]
   )]
+  
+vis_dt_rf_q67$Target = "Known"
+vis_dt_rf_q67[real_prev == 0,]$Target = "Estimated"
 
 vis_dt_rf_q67[, pred_model := factor(pred_model, levels = c('RF'), labels = c("RF"))]
 
 vis_dt_rf_q67$State <- factor(vis_dt_rf_q67$State, levels = vis_dt_rf_q67$State[order(vis_dt_rf_q67$norm_oob_ub, decreasing = TRUE)])
 
 
-gp <- ggplot(vis_dt_rf_q67[real_prev == 0,], aes(x=State, y=norm_oob_pe)) + 
+gp <- ggplot(vis_dt_rf_q67, aes(x=State, y=norm_oob_pe, color = Target)) + 
   geom_point(size=4) + 
   geom_errorbar(aes(ymin=norm_oob_lb, ymax=norm_oob_ub),width=.2) + 
   facet_wrap(~pred_sex, ncol=2) + 

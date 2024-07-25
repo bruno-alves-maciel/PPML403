@@ -60,7 +60,6 @@ def gen_loo_preds_for_state(state:str,
       return y_p
 
 
-
 #['AK','CA','WY'] do not have 2021 data available, but do have older YRBS
 #AL, GA was not found; SC asks 64, but not significative; ID, LA, MT, SD, TN did not have the question.
 #CO has an YRBS equivalent with Q64 (https://bouldercounty.gov/families/youth/results/)
@@ -84,11 +83,10 @@ def read_csv(path:str = ROOT_DIR+r'Output/', filename:str = r'complete-dl'):
     return dl
 
 def create_estimates():        
-    dl = read_csv(filename='target_input')
+    dl = read_csv(filename='target_input').drop(['q65','q65_is_missing'],axis=1)
     
     dl.loc[dl['age']<3, 'age'] = 3
     
-    #dl=q66_dt.copy()
     col = dl.columns[~dl.map(type).eq(str).any()]
     
     col = [c for c in col if (dl[c]%1).sum()!=0]
@@ -99,31 +97,88 @@ def create_estimates():
     #{'n_estimators': 150, 'max_depth': 14, 'min_samples_split': 15, 'max_features': 232, 'bootstrap': True}
     
     for x in pd.unique(dl['sex']):       #Sex
-        dl_x = dl[dl['sex']==x].drop(['q65','q65_is_missing','q64','q64_is_missing'],axis=1).reset_index(drop=True)
+        dl_x = dl[dl['sex']==x]
         #X = dl_x[dl_x.columns[~dl_x.columns.isin(ids)]].drop(['LGB_id','q65','q65_is_missing','sexpart','sexpart2','sexpart_is_missing','sexpart2_is_missing', 'q64','q64_is_missing'],axis=1)
         X = dl_x[dl_x.columns[~dl_x.columns.isin(ids)]].drop(['LGB_id'],axis=1)
         y = dl_x['LGB_id']
         w = dl_x['weight']
         
         if x == 1:
-            args = {'n_estimators': 200, 'max_depth': 16, 'min_samples_split': 15, 'max_features': 168, 'bootstrap': False}
+            #args = {'n_estimators': 200, 'max_depth': 16, 'min_samples_split': 15, 'max_features': 168, 'bootstrap': False}
+            args = {'n_estimators': 150, 'max_depth': 14, 'min_samples_split': 15, 'max_features': int(len(X.columns)/3), 'bootstrap': True}
         else:
             args = {'n_estimators': 100, 'max_depth': 14, 'min_samples_split': 10, 'max_features': 169, 'bootstrap': True}
     
         cont_X = dl_x[col[1:]]
-        missing = dl_x[[c for c in dl_x.columns if c[-11:]=="_is_missing"]]
+        #missing = dl_x[[c for c in dl_x.columns if c[-11:]=="_is_missing"]]
         ohe = OneHotEncoder(dtype=bool,sparse_output=False)
-        s_X = ohe.fit_transform(X.drop(col[1:]+list(missing.columns),axis=1).reset_index(drop=True))
+        s_X = ohe.fit_transform(X.drop(col[1:],axis=1).reset_index(drop=True))
         X = pd.DataFrame(s_X,columns = ohe.get_feature_names_out())
-        X = pd.concat([X.reset_index(drop=True),cont_X.reset_index(drop=True)],axis=1)
-        X = pd.concat([X.reset_index(drop=True),missing.reset_index(drop=True)],axis=1).reset_index(drop=True)
+        X = pd.concat([X.reset_index(drop=True),cont_X.reset_index(drop=True)],axis=1).reset_index(drop=True)
+        #X = pd.concat([X.reset_index(drop=True),missing.reset_index(drop=True)],axis=1).reset_index(drop=True)
         for state in pd.unique(dl_x['sitecode']):
             if len(dl[(dl['sex']==x)&(dl['sitecode']==state)]) > 0: dl.loc[(dl['sex']==x)&(dl['sitecode']==state),'Sex'] = gen_loo_preds_for_state(state, X, y, dl_x['sitecode'],w,args)
     
-    dl.to_csv(ROOT_DIR+r'Output/target_estimates.csv')
+    dl.to_csv(ROOT_DIR+r'Output/target_estimates_2024_07_19_experiment.csv')
 
 create_estimates()
 
+#Returns number of weighted individuals in sample nationally and the state median
+def group_demography(dl:pd.DataFrame(), categories:list = [], option:str = 'median'):
+    national = dl.groupby(categories,as_index=False)['weight'].sum()
+    national['Percent'] = national['weight'].values/dl['weight'].sum()
+    
+    state_med = dl.groupby(['sitecode']+categories,as_index=False)['weight'].sum()
+    state_med_w = state_med.groupby(['sitecode'],as_index=False)['weight'].sum()
+    state_med['Percent']=0
+    for s in pd.unique(state_med['sitecode']):
+        state_med.loc[state_med['sitecode']==s,'Percent'] = state_med.loc[state_med['sitecode']==s,'weight'].values/state_med_w.loc[state_med_w['sitecode']==s,'weight'].values
+    state_med = state_med.groupby(categories,as_index=False)[['weight','Percent']].agg(option)
+    return national, state_med
+
+def calculate_sizes():
+    dl = read_csv(filename='target_input').drop(['q65','q65_is_missing'],axis=1)
+    
+    dl.loc[dl['age']<3, 'age'] = 3
+    
+    col = dl.columns[~dl.map(type).eq(str).any()]
+    
+    col = [c for c in col if (dl[c]%1).sum()!=0]
+    
+    for c in col:
+        dl[c] = pd.to_numeric(dl[c])
+    
+    sex = dl.groupby(['sex'],as_index=False)['weight'].sum()
+    sex['Percent'] = sex['weight'].values/dl['weight'].sum()
+    
+    sex_s = dl.groupby(['sitecode','sex'],as_index=False)['weight'].sum()
+    sex_sw = sex_s.groupby(['sitecode'],as_index=False)['weight'].sum()
+    sex_s['Percent']=0
+    for s in pd.unique(sex_s['sitecode']):
+        sex_s.loc[sex_s['sitecode']==s,'Percent'] = sex_s.loc[sex_s['sitecode']==s,'weight'].values/sex_sw.loc[sex_sw['sitecode']==s,'weight'].values
+    sex_s = sex_s.groupby(['sex'],as_index=False)[['weight','Percent']].median()
+    
+    race = dl.groupby(['race4'],as_index=False)['weight'].sum()
+    race['Percent'] = race['weight'].values/dl['weight'].sum()
+    
+    race_s = dl.groupby(['sitecode','race4'],as_index=False)['weight'].sum()
+    race_sw = race_s.groupby(['sitecode'],as_index=False)['weight'].sum()
+    race_s['Percent']=0
+    for s in pd.unique(race_s['sitecode']):
+        race_s.loc[race_s['sitecode']==s,'Percent'] = race_s.loc[race_s['sitecode']==s,'weight'].values/race_sw.loc[race_sw['sitecode']==s,'weight'].values
+    race_s = race_s.groupby(['race4'],as_index=False)[['weight','Percent']].median()
+    
+    age = dl.groupby(['age'],as_index=False)['weight'].sum()
+    age['Percent'] = age['weight'].values/dl['weight'].sum()
+    
+    age_s = dl.groupby(['sitecode','age'],as_index=False)['weight'].sum()
+    age_sw = age_s.groupby(['sitecode'],as_index=False)['weight'].sum()
+    age_s['Percent']=0
+    for s in pd.unique(age_s['sitecode']):
+        age_s.loc[age_s['sitecode']==s,'Percent'] = age_s.loc[age_s['sitecode']==s,'weight'].values/age_sw.loc[age_sw['sitecode']==s,'weight'].values
+    age_s = age_s.groupby(['age'],as_index=False)[['weight','Percent']].median()
+    
+'''    
 def grouping(dl2: pd.DataFrame(), group,x='All',r='All',a='All'):
     dll = dl2.groupby(group,as_index=False)[['weight','Estimate','W.T']].sum()
     dll['Estimate'] = dll['Estimate']/dll['weight'].values
@@ -135,8 +190,8 @@ def grouping(dl2: pd.DataFrame(), group,x='All',r='All',a='All'):
     dll.rename({'sitecode':'State'},axis=1,inplace=True)
     return dll[['State','Sex','Race','Age','Estimate','Truth','Population']]
 
-def compile_estimates():
-    dl=pd.read_csv(ROOT_DIR+r'Output/target_estimates.csv',index_col=0)
+def compile_estimates(name:str = 'target_estimates'):
+    dl=pd.read_csv(ROOT_DIR+r'Output/'+name+'.csv',index_col=0)
 
     col = dl.columns[~dl.map(type).eq(str).any()]
     col = [c for c in col if (dl[c]%1).sum()!=0][:-4]
@@ -168,12 +223,12 @@ def compile_estimates():
     for a in pd.unique(dl['age']):
         dt1 = dl[dl['age']==a]
         dt = pd.concat([dt,grouping(dt1,['sitecode','age'],a=a)],axis=0,ignore_index=True).reset_index(drop=True)
-    dt.to_csv(ROOT_DIR+r'Output/final_target_estimates.csv')
+    dt.to_csv(ROOT_DIR+r'Output/final_target_estimates_2024_07_17.csv')
     return
 
-#dt[(dt['Sex']=='All').astype(int)+(dt['Race']=='All').astype(int)+(dt['Age']=='All').astype(int) >= 2]
+'''
     
-compile_estimates()     
+#compile_estimates('target_estimates_2024_07_17')
 
 def compile_medians():
     dl=read_csv(path = ROOT_DIR+r'Input/', filename = 'temp21')

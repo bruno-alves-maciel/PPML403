@@ -10,38 +10,26 @@ library(rpart)
 library(irr)
 library(Hmisc)
 library(printr)
+library(dplyr)
 ```
 
 #### Load LOO State predictions from train_and_predict notebooks
 
 ```{r, warning=FALSE}
-#dat = fread(file="C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Output/state_aggregated_rf_predictions_weighted.csv")
-dat = fread(file="C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Output/compiled_rf_data.csv")
+dat = fread(file="C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Output/compiled_rf_targets_2024_07_17.csv")
+
+targets = dat[,sum(W.T),sitecode]$sitecode[dat[,sum(W.T),sitecode]$V1==0]
+dat <- dat %>%
+  filter(!(sitecode %in% targets))
 
 dat$Model <- 'RF'
 ldat = fread(file="C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Output/compiled_logit_data.csv")
 ldat$Model <-'Logit'
-dat = rbind(dat,ldat)
-#dat = fread(file="C:/Users/ba493/OneDrive - Yale University/YRBS/output/logit_iccs.csv")
-#dat = fread(file="C:/Users/ba493/OneDrive - Yale University/YRBS/output/logit_iccs_sex.csv")
-#dat = fread(file="C:/Users/ba493/OneDrive - Yale University/YRBS/output/logit_iccs_race.csv")
-#dat = fread(file="C:/Users/ba493/OneDrive - Yale University/YRBS/output/logit_iccs_age.csv")
-#dat = fread(file="C:/Users/ba493/OneDrive - Yale University/YRBS/output/logit_iccs_sex_race.csv")
-#dat = fread(file="C:/Users/ba493/OneDrive - Yale University/YRBS/output/logit_iccs_sex_age.csv")
-#dat = fread(file="C:/Users/ba493/OneDrive - Yale University/YRBS/output/logit_iccs_race_age.csv")
-#dat = fread(file="C:/Users/ba493/OneDrive - Yale University/YRBS/output/logit_iccs_all.csv")
-#q67_prevalence_preds = dat[,Benchmark, by=c('State','Sex','Race','Age','Population2')]
-q67_general = dat[Model=="RF",General, by=c('sitecode','sex','race4','age','Population', 'Model')]
-q67_prevalence_preds = dat[Model=="Logit",General, by=c('sitecode','sex','race4','age','Population', 'Model')]
+q67_prevalence_preds = ldat[Model=="Logit",General, by=c('sitecode','sex','race4','age','Population', 'Model')]
 q67_sex=dat[Model=="RF",Sex, by=c('sitecode','sex','race4','age','Population', 'Model')]
-q67_race=dat[,Race, by=c('sitecode','sex','race4','age','Population', 'Model')]
-q67_age=dat[,Age, by=c('sitecode','sex','race4','age','Population', 'Model')]
-q67_sex_race=dat[,`Sex-Race`, by=c('sitecode','sex','race4','age','Population', 'Model')]
-q67_sex_age=dat[,`Sex-Age`, by=c('sitecode','sex','race4','age','Population', 'Model')]
-q67_race_age=dat[,`Race-Age`, by=c('sitecode','sex','race4','age','Population', 'Model')]
 q67_true_prevalences = dat[,W.T,  by=c('sitecode','sex','race4','age','Population','Model')]
+q67_true_bench = ldat[,W.T,  by=c('sitecode','sex','race4','age','Population','Model')]
 
-print(nrow(q67_prevalence_preds))
 ```
 
 #### For each model, prediction dataset, calculate ICC and prediction interval coverage
@@ -63,6 +51,7 @@ get_eval_stats = function(true_prevalences, prevalence_preds, pred_sex, pred_rac
   )]
 
   # add real prevs
+  
   pred_prev_by_state = merge(pred_prev_by_state, true_prevalences[sex == pred_sex &
     race4 == pred_race &
     age == pred_age & Model == pred_model], by = c('sitecode'))
@@ -124,7 +113,7 @@ get_eval_stats = function(true_prevalences, prevalence_preds, pred_sex, pred_rac
 ```
 q67_state_preds = rbind(
   get_eval_stats(
-    true_prevalences = q67_true_prevalences,
+    true_prevalences = q67_true_bench,
     prevalence_preds = q67_prevalence_preds, 
     pred_sex = 'All',
     pred_race = "All",
@@ -143,7 +132,7 @@ q67_state_preds = rbind(
 
 q67_all_model_summaries = rbind(
   get_eval_stats(
-    true_prevalences = q67_true_prevalences,
+    true_prevalences = q67_true_bench,
     prevalence_preds = q67_prevalence_preds, 
     pred_sex = 'All',
     pred_race = "All",
@@ -189,7 +178,7 @@ gp <- ggplot(vis_dt_rf_q67, aes(x=real_prev, ymin=norm_oob_lb, y=norm_oob_pe, ym
   theme(axis.text=element_text(size=15),
         axis.title=element_text(size=15)) +
   guides(fill='none')
-ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_R_Sex/sexRF-general.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_Display/sexRF-general.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
 
 ```
 #Sex Model - Sex Aggregated

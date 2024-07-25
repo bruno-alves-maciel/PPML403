@@ -28,7 +28,7 @@ def read_csv(path:str = ROOT_DIR+r'Output/', filename:str = r'partial_full'):
 #dl = read_csv(filename='sex_predictions_tuned_weighted')
 #dl = read_csv(filename='final_target_estimates')
 #dl = pd.read_csv(ROOT_DIR+'Output/target_estimates.csv',index_col=0)
-dl = pd.read_csv(ROOT_DIR+'Output/target_estimates_2024_07_15.csv',index_col=0)
+dl = pd.read_csv(ROOT_DIR+'Output/target_estimates_2024_07_23_simple.csv',index_col=0)
 
 dl['W.T'] = dl['LGB_id']*dl['weight']
 est = ['General','Sex','Age', 'Race', 'Sex-Race', 'Sex-Age', 'Race-Age']
@@ -73,7 +73,7 @@ st_total = st_total.fillna('All')
 st_total.reset_index(drop=True,inplace=True)
 #st_total.to_csv(ROOT_DIR+r'Output/compiled_rf_data.csv')
 #st_total.to_csv(ROOT_DIR+r'Output/compiled_rf_data_tuned_weighted.csv')
-st_total.to_csv(ROOT_DIR+r'Output/compiled_rf_targets_2024_07_15.csv')
+st_total.to_csv(ROOT_DIR+r'Output/compiled_rf_targets_2024_07_23.csv')
 
 
 cols = st_total.columns[4:-2]
