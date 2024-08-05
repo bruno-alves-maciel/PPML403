@@ -16,13 +16,15 @@ library(dplyr)
 #### Load LOO State predictions from train_and_predict notebooks
 
 ```{r, warning=FALSE}
-dat = fread(file="C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Output/compiled_rf_targets_2024_07_23.csv")
-
+#dat = fread(file="C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Output/compiled_rf_targets_2024_07_23.csv")
+dat = fread(file="C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Output/2024_07_25_compiled_targets.csv")
 dat$Model <- 'RF'
-ci_dat = fread(file="C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Output/2024_07_25_confidence_intervals.csv")
+#ci_dat = fread(file="C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Output/2024_07_25_confidence_intervals.csv")
 
 targets = dat[,sum(W.T),sitecode]$sitecode[dat[,sum(W.T),sitecode]$V1==0]
-q67_sex=dat[Model=="RF",Sex, by=c('sitecode','sex','race4','age','Population', 'Model')]
+q67_sex=dat[,.(Sex, L.B, U.B), by=c('sitecode','sex','race4','age','Population','Model')]
+q67_sex[,L.B := as.numeric(L.B)]
+q67_sex[,U.B := as.numeric(U.B)]
 q67_true_prevalences = dat[,W.T,  by=c('sitecode','sex','race4','age','Population','Model')]
 
 
@@ -38,14 +40,14 @@ get_eval_stats = function(true_prevalences, prevalence_preds, pred_sex, pred_rac
   pred_prev_by_state = subset_dt[,.(
     sitecode,
     pred_prev = get(pred_col),
-    Population
+    Population,L.B,U.B
   )]
 
   # add real prevs
   pred_prev_by_state = merge(pred_prev_by_state, true_prevalences[sex == pred_sex &
     race4 == pred_race &
     age == pred_age & Model == pred_model], by = c('sitecode'))
-  pred_prev_by_state = merge(pred_prev_by_state, ci_dat, by = c('sitecode'))
+  #pred_prev_by_state = merge(pred_prev_by_state, ci_dat, by = c('sitecode'))
 
   # prediction intervals using empirical out-of-bag T distribtion
   pred_prev_by_state = rbindlist(lapply(pred_prev_by_state[, unique(sitecode)], function(s) {
@@ -143,29 +145,38 @@ vis_dt_rf_q67_summmary_stats[, `:=`(
   y = vis_dt_rf_q67[,max(norm_oob_pe)]
   )]
   
-vis_dt_rf_q67$Target = "Known"
-vis_dt_rf_q67[real_prev == 0,]$Target = "Estimated"
+vis_dt_rf_q67$Target = "Observed"
+vis_dt_rf_q67[State %in% targets,]$Target = "Predicted"
 
 vis_dt_rf_q67[, pred_model := factor(pred_model, levels = c('RF'), labels = c("RF"))]
 
 vis_dt_rf_q67$State <- factor(vis_dt_rf_q67$State, levels = vis_dt_rf_q67$State[order(vis_dt_rf_q67$norm_oob_pe, decreasing = TRUE)])
+state_order = vis_dt_rf_q67$State[order(vis_dt_rf_q67$norm_oob_pe, decreasing = TRUE)]
 
-
-gp <- ggplot(vis_dt_rf_q67, aes(x=State, y=norm_oob_pe, color = Target)) + 
+gp <- ggplot(vis_dt_rf_q67, aes(x=State, y=(norm_oob_pe*100), color = Target)) + 
   geom_point(size=4) + 
-  geom_errorbar(aes(ymin=norm_oob_lb, ymax=norm_oob_ub),width=.2) + 
-  facet_wrap(~pred_sex, ncol=2) + 
+  geom_errorbar(aes(ymin=100*norm_oob_lb, ymax=100*norm_oob_ub),width=.4, linewidth=2) + 
+  #facet_wrap(~pred_sex, ncol=2) + 
   theme_bw() +    
-  scale_y_continuous(expand = c(0,0), limits=c(0, .25)) +   #expand = c(num1,num2) => line of best fit stops being drawn at y = 25 + (25 - 7)*num1  + num2 = 25 + (25 - 7)*0 + 0 = 25
-  ggtitle("Comparison of the Proportion of LGB-identity for each Target State") +
+  scale_y_continuous(expand = c(0,0), limits=c(9, 20)) +   #expand = c(num1,num2) => line of best fit stops being drawn at y = 25 + (25 - 7)*num1  + num2 = 25 + (25 - 7)*0 + 0 = 25
+  ggtitle("Observed and predicted proportions of YRBS respondents identifying as LGB, by state, 2021") +
   xlab("State") +
-  ylab("Estimated Proportion") +
-  theme(strip.text=element_text(size=15)) +
-  theme(plot.title=element_text(hjust=0, size=18)) +
-  theme(axis.text=element_text(size=15),
-        axis.title=element_text(size=15)) +
+  geom_label(aes(label=State, fill=Target),colour='white',size=6) +
+  ylab("Proportion identifying as LGB (%)") +
+  scale_x_discrete(guide = guide_axis(n.dodge = 2)) +
+  theme(strip.text=element_text(size=18),
+        plot.title=element_text(hjust=0, size=34),
+        axis.text.x=element_blank(),
+        axis.text.y=element_text(size=22),
+        axis.title=element_text(size=28),
+        legend.text=element_text(size=22),
+        legend.title=element_blank(),
+        legend.position='inside',
+        legend.position.inside = c(0.9, 0.9),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank()) +
   guides(fill='none')
-ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors/general.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors_CI/general.png", plot = gp, width = 22, height = 13.49, units = "in", dpi = 300)
 
 ```
 #Sex Model - Sex Aggregated
@@ -220,23 +231,41 @@ vis_dt_rf_q67_summmary_stats[, `:=`(
 
 vis_dt_rf_q67[, pred_sex := factor(pred_sex, levels = c('1.0','2.0'), labels = c("Female","Male"))]
 
+
+vis_dt_rf_q67[, pred_model := factor(pred_model, levels = c('RF'), labels = c("RF"))]
+
 vis_dt_rf_q67_summmary_stats[, pred_sex := factor(pred_sex, levels = c('1.0','2.0'), labels = c("Female","Male"))]
 
+vis_dt_rf_q67$Target = "Observed"
+vis_dt_rf_q67[State %in% targets,]$Target = "Predicted"
 
-gp <- ggplot(vis_dt_rf_q67[real_prev == 0,], aes(x=State, y=norm_oob_pe, color=pred_sex)) + 
-  geom_point(size=4) + 
-  geom_errorbar(aes(ymin=norm_oob_lb, ymax=norm_oob_ub),width=.2) + 
+vis_dt_rf_q67[, State := factor(State, levels = state_order)]
+
+
+gp <- ggplot(vis_dt_rf_q67, aes(x=State, y=norm_oob_pe*100, color = Target)) + 
+geom_point(size=4) + 
+  geom_errorbar(aes(ymin=norm_oob_lb*100, ymax=norm_oob_ub*100),width=.4, linewidth=2) + 
   facet_wrap(~pred_sex, ncol=2) + 
   theme_bw() +    
-  ggtitle("Comparison of the Proportion of LGB-identity for each Target State, stratified by Sex") +
+  scale_y_continuous(expand = c(0,0), limits=c(0.0, 30)) +   #expand = c(num1,num2) => line of best fit stops being drawn at y = 25 + (25 - 7)*num1  + num2 = 25 + (25 - 7)*0 + 0 = 25
+  ggtitle("Observed and predicted proportions of YRBS respondents identifying as LGB, by state and sex, 2021") +
   xlab("State") +
-  ylab("Estimated Proportion") +
-  theme(strip.text=element_text(size=15)) +
-  theme(plot.title=element_text(hjust=0, size=18)) +
-  theme(axis.text=element_text(size=15),
-        axis.title=element_text(size=15)) +
+  geom_label(aes(label=State, fill=Target),colour='white',size=6) +
+  ylab("Proportion identifying as LGB (%)") +
+  scale_x_discrete(guide = guide_axis(n.dodge = 2)) +
+  theme(strip.text=element_text(size=18),
+        plot.title=element_text(hjust=0, size=34),
+        axis.text.x=element_blank(),
+        axis.text.y=element_text(size=22),
+        axis.title=element_text(size=28),
+        legend.text=element_text(size=22),
+        legend.title=element_blank(),
+        legend.position='inside',
+        legend.position.inside = c(0.9, 0.9),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank()) +
   guides(fill='none')
-ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors/sex.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors_CI/sex.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
 
 ```
 #Sex Model - Race Aggregated
@@ -320,27 +349,42 @@ vis_dt_rf_q67_summmary_stats[, `:=`(
   y = vis_dt_rf_q67[,max(norm_oob_pe)]
   )]
 
-vis_dt_rf_q67[, pred_race := factor(pred_race, levels = c('1.0','2.0','3.0','4.0'), labels = c("White","Black","Latino","Other"))]
+vis_dt_rf_q67[, pred_race := factor(pred_race, levels = c('1.0','2.0','3.0','4.0'), labels = c("Non-Hispanic White","Non-Hispanic Black","Hispanic","Other"))]
 
-vis_dt_rf_q67_summmary_stats[, pred_race := factor(pred_race, levels = c('1.0','2.0','3.0','4.0'), labels = c("White","Black","Latino","Other"))]
+vis_dt_rf_q67_summmary_stats[, pred_race := factor(pred_race, levels = c('1.0','2.0','3.0','4.0'), labels = c("Non-Hispanic White","Non-Hispanic Black","Hispanic","Other"))]
     
-vis_dt_rf_q67 <- vis_dt_rf_q67 %>%
-  filter(State %in% targets)
+#vis_dt_rf_q67 <- vis_dt_rf_q67 %>%
+#  filter(State %in% targets)
 
-gp <- ggplot(vis_dt_rf_q67[real_prev == 0,], aes(x=State, y=norm_oob_pe)) + 
-  geom_point(size=4) + 
-  geom_errorbar(aes(ymin=norm_oob_lb, ymax=norm_oob_ub),width=.2) + 
+vis_dt_rf_q67$Target = "Observed"
+vis_dt_rf_q67[State %in% targets,]$Target = "Predicted"
+
+vis_dt_rf_q67[, State := factor(State, levels = state_order)]
+
+gp <- ggplot(vis_dt_rf_q67, aes(x=State, y=norm_oob_pe*100, color = Target)) + 
+geom_point(size=4) + 
+  geom_errorbar(aes(ymin=norm_oob_lb*100, ymax=norm_oob_ub*100),width=.4, linewidth=2) + 
   facet_wrap(~pred_race, ncol=2) + 
   theme_bw() +    
-  ggtitle("Comparison of the Proportion of LGB-identity for each Target State, stratified by Race") +
+  scale_y_continuous(expand = c(0,0), limits=c(0.0, 35)) +   #expand = c(num1,num2) => line of best fit stops being drawn at y = 25 + (25 - 7)*num1  + num2 = 25 + (25 - 7)*0 + 0 = 25
+  ggtitle("Observed and predicted proportions of YRBS respondents identifying as LGB, by state and race, 2021") +
   xlab("State") +
-  ylab("Estimated Proportion") +
-  theme(strip.text=element_text(size=15)) +
-  theme(plot.title=element_text(hjust=0, size=18)) +
-  theme(axis.text=element_text(size=15),
-        axis.title=element_text(size=15)) +
+  geom_label(aes(label=State, fill=Target),colour='white',size=6) +
+  ylab("Proportion identifying as LGB (%)") +
+  scale_x_discrete(guide = guide_axis(n.dodge = 2)) +
+  theme(strip.text=element_text(size=18),
+        plot.title=element_text(hjust=0, size=34),
+        axis.text.x=element_blank(),
+        axis.text.y=element_text(size=22),
+        axis.title=element_text(size=28),
+        legend.text=element_text(size=22),
+        legend.title=element_blank(),
+        legend.position='inside',
+        legend.position.inside = c(0.9, 0.9),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank()) +
   guides(fill='none')
-ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors/race.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors_CI/race.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
 
 ```
 #Sex Model - Age Aggregated
@@ -531,7 +575,7 @@ gp <- ggplot(vis_dt_rf_q67, aes(x=real_prev, ymin=norm_oob_lb, y=norm_oob_pe, ym
   facet_wrap(~pred_model+pred_age, ncol=5) + 
   theme_bw() +    
   geom_label(data=vis_dt_rf_q67_summmary_stats, aes(label=label, x=x, y=y, fill=oob_icc), 
-             vjust=0, hjust=0, inherit.aes=FALSE, color = "white", size=5) +
+             vjust=0, hjust=0, inherit.aes=FALSE, color = "Non-Hispanic White", size=5) +
 
   #scale_color_manual(values = icc_colors, guide = guide_legend(title = "ICC")) +
   ggtitle("Comparison of the ICC from Estimates of the Proportion of LGB-identity for each State Segregated by Age") +
@@ -694,15 +738,46 @@ vis_dt_rf_q67_summmary_stats[, `:=`(
   )]
 
 vis_dt_rf_q67[, pred_sex := factor(pred_sex, levels = c('1.0','2.0'), labels = c("Female","Male"))]
-vis_dt_rf_q67[, pred_race := factor(pred_race, levels = c('1.0','2.0','3.0','4.0'), labels = c("White","Black","Latino","Other"))]
+vis_dt_rf_q67[, pred_race := factor(pred_race, levels = c('1.0','2.0','3.0','4.0'), labels = c("Non-Hispanic White","Non-Hispanic Black","Hispanic","Other"))]
 
 vis_dt_rf_q67_summmary_stats[, pred_sex := factor(pred_sex, levels = c('1.0','2.0'), labels = c("Female","Male"))]
-vis_dt_rf_q67_summmary_stats[, pred_race := factor(pred_race, levels = c('1.0','2.0','3.0','4.0'), labels = c("White","Black","Latino","Other"))]
+vis_dt_rf_q67_summmary_stats[, pred_race := factor(pred_race, levels = c('1.0','2.0','3.0','4.0'), labels = c("Non-Hispanic White","Non-Hispanic Black","Hispanic","Other"))]
 
 library(dplyr)
 
-vis_dt_rf_q67 <- vis_dt_rf_q67 %>%
-  filter(State %in% targets)
+#vis_dt_rf_q67 <- vis_dt_rf_q67 %>%
+#  filter(State %in% targets)
+
+vis_dt_rf_q67$Target = "Observed"
+vis_dt_rf_q67[State %in% targets,]$Target = "Predicted"
+
+vis_dt_rf_q67[, State := factor(State, levels = state_order)]
+
+gp <- ggplot(vis_dt_rf_q67, aes(x=State, y=norm_oob_pe*100, color = Target)) + 
+geom_point(size=4,position = position_dodge(width = 0.5)) + 
+  geom_errorbar(aes(ymin=norm_oob_lb*100, ymax=norm_oob_ub*100),position = position_dodge(width = 0.5), width=.4, linewidth=2) + 
+  facet_wrap(~pred_race, ncol=2) + 
+  theme_bw() +    
+  scale_y_continuous(expand = c(0,0), limits=c(0.0, 85)) +   #expand = c(num1,num2) => line of best fit stops being drawn at y = 25 + (25 - 7)*num1  + num2 = 25 + (25 - 7)*0 + 0 = 25
+  ggtitle("Observed and predicted proportions of YRBS respondents identifying as LGB, by state, sex, and race, 2021") +
+  xlab("State") +
+  geom_label(aes(label=State, fill=Target),colour='white',size=6,position = position_dodge(width = 0.5)) +
+  ylab("Proportion identifying as LGB (%)") +
+  scale_x_discrete(guide = guide_axis(n.dodge = 2)) +
+  theme(strip.text=element_text(size=18),
+        plot.title=element_text(hjust=0, size=34),
+        axis.text.x=element_blank(),
+        axis.text.y=element_text(size=22),
+        axis.title=element_text(size=28),
+        legend.text=element_text(size=22),
+        legend.title=element_blank(),
+        legend.position='inside',
+        legend.position.inside = c(0.9, 0.9),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank()) +
+  guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors_CI/sex_race_WV.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+
     
 gp <- ggplot(vis_dt_rf_q67[real_prev == 0,], aes(x=State, y=norm_oob_pe, color=pred_sex)) + 
   geom_point(position = position_dodge(width = 0.5), size=4) + 
@@ -1776,11 +1851,11 @@ vis_dt_rf_q67_summmary_stats[, `:=`(
   )]
 
 vis_dt_rf_q67[, pred_sex := factor(pred_sex, levels = c('1.0','2.0'), labels = c("Female","Male"))]
-vis_dt_rf_q67[, pred_race := factor(pred_race, levels = c('1.0','2.0','3.0','4.0'), labels = c("White","Black","Latino","Other"))]
+vis_dt_rf_q67[, pred_race := factor(pred_race, levels = c('1.0','2.0','3.0','4.0'), labels = c("Non-Hispanic White","Non-Hispanic Black","Hispanic","Other"))]
 vis_dt_rf_q67[, pred_age := factor(pred_age, levels = c('3.0','4.0','5.0','6.0','7.0'), labels = c("14yo","15yo","16yo","17yo","18+yo"))]
 
 vis_dt_rf_q67_summmary_stats[, pred_sex := factor(pred_sex, levels = c('1.0','2.0'), labels = c("Female","Male"))]
-vis_dt_rf_q67_summmary_stats[, pred_race := factor(pred_race, levels = c('1.0','2.0','3.0','4.0'), labels = c("White","Black","Latino","Other"))]
+vis_dt_rf_q67_summmary_stats[, pred_race := factor(pred_race, levels = c('1.0','2.0','3.0','4.0'), labels = c("Non-Hispanic White","Non-Hispanic Black","Hispanic","Other"))]
 vis_dt_rf_q67_summmary_stats[, pred_age := factor(pred_age, levels = c('3.0','4.0','5.0','6.0','7.0'), labels = c("14yo","15yo","16yo","17yo","18+yo"))]
 
 vis_dt_rf_q67 <- vis_dt_rf_q67 %>%
