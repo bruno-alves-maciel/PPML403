@@ -40,7 +40,7 @@ def confidence_interval(data):
     dof = n - 1
     t_value = t.ppf(0.95, dof)  # 95% confidence interval
     margin_error = t_value * (std / np.sqrt(n))
-    return (mean - margin_error, mean + margin_error)
+    return [mean - margin_error, mean + margin_error]
 
   
 def ICC(dll:pd.DataFrame()):
@@ -52,14 +52,6 @@ def ICC(dll:pd.DataFrame()):
     dt.reset_index(drop=True,inplace=True)
     return pg.intraclass_corr(dt, targets='sitecode',raters='Type',ratings='Estimate').iloc[5,2]
 
-#Calculates Mean Absolute Percentage Error weighted by the total weights of each state, rather than keeping each state with the 
-#  same weight relative to the other (which would be useful to ignore differences in sample size per state).
-def MAPE(dt:pd.DataFrame()):
-#    dt['Residual'] = (dt['Truth']-dt['Estimate'])/dt['Truth']
-    dt['Residual'] = (dt['Truth']-dt['Estimate'])
-    dt.loc[dt['Residual']<0,'Residual'] = -dt.loc[dt['Residual']<0,'Residual']
-    dt['W.Res'] = dt['Residual']*dt['weight']
-    return dt['W.Res'].sum()/dt['weight'].sum()
 
 #Normality assumption
 #   General: Shapiro-p=.205
@@ -93,6 +85,64 @@ def Loss(dl:pd.DataFrame(),group:list, model:str='General'):
     pop = dl.groupby(group)['weight'].count().median()
     return ci, we, pop
     #return icc, mape, ci, we, pop
+
+def create_R_input(dl:pd.DataFrame() = read_csv(filename=r'target_estimates_2024_07_23_simple')):
+    
+    dl['W.T'] = dl['LGB_id']*dl['weight']
+    est=['Sex']
+    for c in est: dl.loc[:,c] = dl[c]*dl['weight']
+    dim = ['sitecode','sex','age','race4']
+
+    st_total = pd.DataFrame(columns = dim+est+['W.T','Population'])
+    
+    for d in ['sitecode']:
+        st = dl.groupby([d],as_index=False)[est+['W.T']].sum()
+        aux = dl.groupby([d],as_index=False)['weight'].sum()
+        st['Population'] = dl.groupby([d],as_index=False)[d].count()[d]
+        aux2 = dl.groupby([d])[est].agg(confidence_interval)
+        st[['L.B','U.B']] = pd.DataFrame([aux2.loc[i,est][0] for i in aux2.index])
+        for c in est+['W.T','L.B','U.B']: st.loc[:,c] = st[c]/aux['weight']
+        for c in ['L.B','U.B']: st.loc[:,c] = st[c]*st['Population']
+        st_all = st.copy()
+        st_total = pd.concat([st_total,st_all],axis=0).reset_index(drop=True)
+        dim1 = [d1 for d1 in dim if dim.index(d1) > dim.index(d)]
+        for d1 in dim1:
+            st = dl.groupby([d,d1],as_index=False)[est+['W.T']].sum()
+            aux = dl.groupby([d,d1],as_index=False)['weight'].sum()
+            st['Population'] = dl.groupby([d,d1],as_index=False)['weight'].count()['weight']
+            aux2 = dl.groupby([d,d1])[est].agg(confidence_interval)
+            st[['L.B','U.B']] = pd.DataFrame([aux2.loc[i,est][0] for i in aux2.index])
+            for c in est+['W.T','L.B','U.B']: st.loc[:,c] = st[c]/aux['weight']
+            for c in ['L.B','U.B']: st.loc[:,c] = st[c]*st['Population']
+            st_total = pd.concat([st_total,st],axis=0).reset_index(drop=True)
+            dim2 = [d2 for d2 in dim if dim.index(d2)>dim.index(d1)]
+            for d2 in dim2:
+                st = dl.groupby([d,d1,d2],as_index=False)[est+['W.T']].sum()
+                aux = dl.groupby([d,d1,d2],as_index=False)['weight'].sum()
+                st['Population'] = dl.groupby([d,d1,d2],as_index=False)['weight'].count()['weight']
+                aux2 = dl.groupby([d,d1,d2])[est].agg(confidence_interval)
+                st[['L.B','U.B']] = pd.DataFrame([aux2.loc[i,est][0] for i in aux2.index])
+                for c in est+['W.T','L.B','U.B']: st.loc[:,c] = st[c]/aux['weight']
+                for c in ['L.B','U.B']: st.loc[:,c] = st[c]*st['Population']
+                st_total = pd.concat([st_total,st],axis=0).reset_index(drop=True)
+                dim3 = [d3 for d3 in dim if dim.index(d3)>dim.index(d2)]
+                for d3 in dim3:
+                    st = dl.groupby([d,d1,d2,d3],as_index=False)[est+['W.T']].sum()
+                    aux = dl.groupby([d,d1,d2,d3],as_index=False)['weight'].sum()
+                    st['Population'] = dl.groupby([d,d1,d2,d3],as_index=False)['weight'].count()['weight']
+                    aux2 = dl.groupby([d,d1,d2,d3])[est].agg(confidence_interval)
+                    st[['L.B','U.B']] = pd.DataFrame([aux2.loc[i,est][0] for i in aux2.index])
+                    for c in est+['W.T','L.B','U.B']: st.loc[:,c] = st[c]/aux['weight']
+                    for c in ['L.B','U.B']: st.loc[:,c] = st[c]*st['Population']
+                    st_total = pd.concat([st_total,st],axis=0).reset_index(drop=True)
+            
+    st_total = st_total.fillna('All')
+    st_total.reset_index(drop=True,inplace=True)
+    #st_total.to_csv(ROOT_DIR+r'Output/compiled_rf_data.csv')
+    #st_total.to_csv(ROOT_DIR+r'Output/compiled_rf_data_tuned_weighted.csv')
+    st_total.to_csv(ROOT_DIR+r'Output/2024_07_25_compiled_targets.csv')
+
+create_R_input()
     
 def compile_rf_metrics(dl:pd.DataFrame(), model:str):
     col = dl.columns[~dl.map(type).eq(str).any()]
@@ -136,7 +186,7 @@ def compile_rf_metrics(dl:pd.DataFrame(), model:str):
     return metrics
 
 
-metrics = compile_rf_metrics(pd.read_csv(ROOT_DIR+r'Output/target_estimates_2024_07_23_simple.csv',index_col=0),'Sex')
+metrics = compile_rf_metrics(read_csv(filename=r'target_estimates_2024_07_23_simple'),'Sex')
 #metrics = compile_rf_metrics(pd.read_csv(ROOT_DIR+'Output/sex_predictions_noq64.csv',index_col=0),'Sex')
 
 r'''
@@ -150,5 +200,5 @@ metrics = pd.concat([metrics, compile_rf_metrics(read_csv(path=ROOT_DIR+'Output/
 '''
 
 #metrics.to_csv(ROOT_DIR+r'Output/logit_benchmark_metrics.csv')
-metrics.to_csv(ROOT_DIR+r'Output/rf_metrics_weighted.csv')
+metrics.to_csv(ROOT_DIR+r'Output/2024_07_25_rf_metrics.csv')
 metrics.to_csv(ROOT_DIR+r'Output/rf_metrics.csv')
