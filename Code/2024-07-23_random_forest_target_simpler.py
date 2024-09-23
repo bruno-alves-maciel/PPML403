@@ -104,6 +104,12 @@ def read_csv(path:str = ROOT_DIR+r'Output/', filename:str = r'complete-dl'):
     os.remove(path+filename+'.csv')
     return dl
 
+def feature_importances(features:list,Xl:pd.DataFrame()):
+    dl = pd.DataFrame(features,columns = ['Importance'])
+    dl = pd.concat([dl,pd.DataFrame(Xl.columns,columns=['Feature'])],axis=1)
+    dl = dl.sort_values(by='Importance').reset_index(drop=True)
+    return dl.iloc[:20,1].values
+
 def create_estimates():        
     dl = read_csv(filename='target_input').drop(['q65','q65_is_missing'],axis=1)
     
@@ -149,28 +155,50 @@ def create_estimates():
         dt = dt_o[~dt_o.isin(targets).values].reset_index(drop=True)
         
         clf = RandomForestClassifier(**args, n_jobs=-1, random_state = 13, verbose=1)
-      
-        clf.fit(X,y, sample_weight = weights)
         
+        end = True
+        
+        while end:
+            clf.fit(X,y, sample_weight = weights)
+            fi = feature_importances(clf.feature_importances_,X)
+            if len(fi) > 0:
+                X.drop(fi,axis=1,inplace=True)
+                X_o.drop(fi,axis=1,inplace=True)
+                
+                clf.fit(X,y, sample_weight = weights)
+                end=False
+            else: end = False
         
         for state in pd.unique(dl_x['sitecode']):
             dl.loc[(dl['sex']==x)&(dl['sitecode']==state),'Sex'] = clf.predict_proba(X_o[dt_o.values == state])[:,1]
-    dl.to_csv(ROOT_DIR+r'Output/target_estimates_2024_07_23_simple.csv')
+    dl.to_csv(ROOT_DIR+r'Output/target_estimates_2024_08_05_simple.csv')
 
 create_estimates()
 
 #Returns number of weighted individuals in sample nationally and the state median
 def group_demography(dl:pd.DataFrame(), categories:list = [], option:str = 'median'):
-    national = dl.groupby(categories,as_index=False)['weight'].sum()
-    national['Percent'] = national['weight'].values/dl['weight'].sum()
+    #national = dl.groupby(categories,as_index=False)['weight'].count()
+    national = dl[dl[categories[0]+'_is_missing']==0].groupby(categories,as_index=False)['weight'].count()
+    national['Percent'] = national['weight'].values/dl['weight'].count()
     
-    state_med = dl.groupby(['sitecode']+categories,as_index=False)['weight'].sum()
-    state_med_w = state_med.groupby(['sitecode'],as_index=False)['weight'].sum()
+    #state_med = dl.groupby(['sitecode']+categories,as_index=False)['weight'].count()
+    state_med = dl[dl[categories[0]+'_is_missing']==0].groupby(['sitecode']+categories,as_index=False)['weight'].count()
+    sm = dl.groupby(['sitecode']+categories,as_index=False)['weight'].count()
+    state_med_w = sm.groupby(['sitecode'],as_index=False)['weight'].sum()
     state_med['Percent']=0
     for s in pd.unique(state_med['sitecode']):
         state_med.loc[state_med['sitecode']==s,'Percent'] = state_med.loc[state_med['sitecode']==s,'weight'].values/state_med_w.loc[state_med_w['sitecode']==s,'weight'].values
     state_med = state_med.groupby(categories,as_index=False)[['weight','Percent']].agg(option)
     return national, state_med
+
+df = read_csv(filename='target_input').drop(['q65','q65_is_missing'],axis=1)
+#nat, sta = group_demography(df, ['sex_is_missing'])
+#nat, sta = group_demography(df, ['race4_is_missing'])
+#nat, sta = group_demography(df, ['age_is_missing'])
+nat, sta = group_demography(df, ['sex'])
+nat, sta = group_demography(df, ['race4'])
+nat, sta = group_demography(df, ['age'])
+print('a')
 
 def calculate_sizes():
     dl = read_csv(filename='target_input').drop(['q65','q65_is_missing'],axis=1)
@@ -214,7 +242,7 @@ def calculate_sizes():
         age_s.loc[age_s['sitecode']==s,'Percent'] = age_s.loc[age_s['sitecode']==s,'weight'].values/age_sw.loc[age_sw['sitecode']==s,'weight'].values
     age_s = age_s.groupby(['age'],as_index=False)[['weight','Percent']].median()
     
-'''    
+#'''    
 def grouping(dl2: pd.DataFrame(), group,x='All',r='All',a='All'):
     dll = dl2.groupby(group,as_index=False)[['weight','Estimate','W.T']].sum()
     dll['Estimate'] = dll['Estimate']/dll['weight'].values
@@ -259,12 +287,12 @@ def compile_estimates(name:str = 'target_estimates'):
     for a in pd.unique(dl['age']):
         dt1 = dl[dl['age']==a]
         dt = pd.concat([dt,grouping(dt1,['sitecode','age'],a=a)],axis=0,ignore_index=True).reset_index(drop=True)
-    dt.to_csv(ROOT_DIR+r'Output/final_target_estimates_2024_07_17.csv')
+    dt.to_csv(ROOT_DIR+r'Output/final_target_estimates_2024_08_05.csv')
     return
 
-'''
+#'''
     
-#compile_estimates('target_estimates_2024_07_17')
+compile_estimates('target_estimates_2024_08_05_simple')
 
 def compile_medians():
     dl=read_csv(path = ROOT_DIR+r'Input/', filename = 'temp21')

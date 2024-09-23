@@ -173,7 +173,7 @@ gp <- ggplot(vis_dt_rf_q67[real_prev > 0,], aes(x=real_prev*100, ymin=norm_oob_l
   facet_wrap(~pred_model, ncol=2) + 
   theme_bw() +    
   geom_label(data=vis_dt_rf_q67_summmary_stats, aes(label=label, x=x, y=y, fill=oob_icc), 
-             vjust=0, hjust=0, inherit.aes=FALSE, color = 'white', size=5) +
+             vjust=0, hjust=0, inherit.aes=FALSE, color = 'white', size=9) +
   #geom_abline(intercept = sad$coefficients[1,1], slope = sad$coefficients[2,1], linetype="dashed", color='red')+
   geom_smooth(method = "lm", se = FALSE, linetype = "dashed", ymin=0, fullrange=TRUE, n=2) +
   scale_x_continuous(expand = c(0,0), limits=c(0, 25)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
@@ -181,7 +181,7 @@ gp <- ggplot(vis_dt_rf_q67[real_prev > 0,], aes(x=real_prev*100, ymin=norm_oob_l
   ggtitle("Comparison of the ICC from Estimates of the Proportion of LGB-identity for each State") +
   xlab("Observed Proportion of LGB  (%)") +
   ylab("Predicted Proportion of LGB (%)") +
-  theme(strip.text=element_text(size=15),
+  theme(strip.text=element_text(size=22),
         plot.title=element_text(hjust=0, size=34),
         axis.text.x=element_blank(),
         axis.text.y=element_text(size=22),
@@ -192,7 +192,7 @@ gp <- ggplot(vis_dt_rf_q67[real_prev > 0,], aes(x=real_prev*100, ymin=norm_oob_l
         panel.grid.major = element_blank(),
         panel.grid.minor = element_blank()) +
   guides(fill='none')
-ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_Tuned/general.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_Tuned/icc_bench_general.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
 
 ```
 #Sex Model - Sex Aggregated

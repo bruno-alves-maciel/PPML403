@@ -30,6 +30,12 @@ mod_vars = ['age', 'sex', 'grade', 'race4', 'race7', 'stheight', 'stweight', 'bm
 ss_vars = ids+mod_vars
 targets = ['AL','GA','ID','LA','MT','SC','SD','TN']
 
+def feature_importances(features:list,Xl:pd.DataFrame()):
+    dl = pd.DataFrame(features,columns = ['Importance'])
+    dl = pd.concat([dl,pd.DataFrame(Xl.columns,columns=['Feature'])],axis=1)
+    dl.sort_values(by='Importance',inplace=True)
+    return dl.loc[dl['Importance']==0,'Feature'].values
+    
 
 def gen_loo_preds_for_state(state:str,
                             X: pd.DataFrame,
@@ -48,7 +54,7 @@ def gen_loo_preds_for_state(state:str,
       Y_filtered = y[dt.values != state].reset_index(drop=True)
       weights = weights[dt.values != state].reset_index(drop=True)
       
-      n_bootstraps = 100
+      n_bootstraps = 1
       boot_predictions = np.zeros((n_bootstraps, (dt.values==state).sum()))
       
       for i in range(n_bootstraps):
@@ -57,7 +63,12 @@ def gen_loo_preds_for_state(state:str,
         clf = RandomForestClassifier(**args, n_jobs=-1, random_state = 13, verbose=1)
       
         clf.fit(X_filtered.loc[boot_data,:],Y_filtered[boot_data], sample_weight = weights[boot_data])
+        fi = feature_importances(clf.feature_importances_,X_filtered)
         boot_predictions[i, :] = clf.predict_proba(X[dt.values == state])[:,1]
+        if len(fi) > 0:
+            i = i-1
+            X_filtered.drop(fi,axis=1,inplace=True)
+            X.drop(fi,axis=1,inplace=True)
 
       lower_bound = np.percentile(boot_predictions, 2.5, axis=0)
       upper_bound = np.percentile(boot_predictions, 97.5, axis=0)
@@ -149,6 +160,7 @@ create_estimates()
 
 #Returns number of weighted individuals in sample nationally and the state median
 def group_demography(dl:pd.DataFrame(), categories:list = [], option:str = 'median'):
+    
     national = dl.groupby(categories,as_index=False)['weight'].sum()
     national['Percent'] = national['weight'].values/dl['weight'].sum()
     
