@@ -36,7 +36,7 @@ def resample(df: pd.DataFrame()):
         rpsu = dfs.sample(weights = 'weight').loc[:,'PSU'].values[0]
         dfs = df.loc[df['PSU']==rpsu,['stratum','weight']].groupby(['stratum'],as_index=False)['weight'].sum()
         ssu = dfs.sample(weights = 'weight').loc[:,'stratum'].values[0]
-        cdp = pd.concat([cdp,df.loc[(df['PSU']==rpsu)&(df['stratum']==ssu),:].sample(weights='weight')],axis=0).reset_index(drop=True)
+        cdp = pd.concat([cdp,df.loc[(df['PSU']==rpsu)&(df['stratum']==ssu),:].sample(weights='weight')],axis=0)
 
     return cdp
 
@@ -107,6 +107,8 @@ def create_estimates():
     
     dl.loc[dl['age']<3, 'age'] = 3
     
+    sample_states = dl['sitecode'].drop_duplicates().sample(5)
+    
     dl['Sex']=0.0
     
     col = dl.columns[~dl.map(type).eq(str).any()]
@@ -144,17 +146,21 @@ def create_estimates():
         weights = w_o[~dt_o.isin(targets).values].reset_index(drop=True)
         dt = dt_o[~dt_o.isin(targets).values].reset_index(drop=True)
         
-        clf = RandomForestClassifier(**args, n_jobs=-1, random_state = 13, verbose=1)
+        clf = RandomForestClassifier(**args, n_jobs=-1, verbose=1)
         
         clf.fit(X,y, sample_weight = weights)
+        
+        
         bdf = pd.DataFrame(columns=list(dl.columns)+['Boot'])
         for i in range(n_boots):
-            for state in pd.unique(dl_x['sitecode']):
-                bd = resample(dl[(dl['sex']==x)&(dl['sitecode']==state)].reset_index(drop=True))
+            for state in sample_states:
+                
+                bd = resample(dl[(dl['sex']==x)&(dl['sitecode']==state)]).index
                 bd.loc[:,'Sex'] = clf.predict_proba(X_o[dl_x['sitecode'].values == state])[:,1]
                 bd['Boot'] = i
                 bdf = pd.concat([bdf,bd],axis=0).reset_index(drop=True)
-    dl.to_csv(ROOT_DIR+r'Output/target_estimates_2024_09_17_simple.csv')
+            bdf.to_csv(ROOT_DIR+f'Output/Partial/bdf_{i}.csv')
+    bdf.to_csv(ROOT_DIR+r'Output/target_estimates_2024_09_27_joined.csv')
 
 create_estimates()
 
