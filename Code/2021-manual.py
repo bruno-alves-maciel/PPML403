@@ -21,7 +21,6 @@ from random import choice
 
 ROOT_DIR = os.getcwd() + r'/../'
 
-r'''
 SEARCH_DIR = r'C:\Users\ba493\OneDrive - Yale University\YRBS\raw_data_2021/'
 
 def access_import(zl,table, dl = pd.DataFrame()):
@@ -39,10 +38,10 @@ def access_import(zl,table, dl = pd.DataFrame()):
         return pd.concat([dl,df],axis=0)
     return df
 
-for x in pd.unique(iccs['Sex']):
-    for r in pd.unique(iccs['Race']):
-        for a in pd.unique(iccs['Age']):
-            print(x,r,a,intraclass_corr(iccs.loc[(iccs['Sex']==x) & (iccs['Race']==r) & (iccs['Age']==a),:], targets='State',raters='Estimate',ratings='Benchmark').iloc[5,2])
+#for x in pd.unique(iccs['Sex']):
+#    for r in pd.unique(iccs['Race']):
+#        for a in pd.unique(iccs['Age']):
+#            print(x,r,a,intraclass_corr(iccs.loc[(iccs['Sex']==x) & (iccs['Race']==r) & (iccs['Age']==a),:], targets='State',raters='Estimate',ratings='Benchmark').iloc[5,2])
     
 
 dt = pd.DataFrame()
@@ -55,7 +54,6 @@ for subdir, dirs, files in os.walk(SEARCH_DIR):
 print('a')
 ['q65','sexid','sexid2','qsunburn','qwater','qcurrentopioid','qparentalmonitoring','qmusclestrength','qhallucdrug']
 
-r'''
 
 def gen_loo_preds_for_state(state:str,
                             X: pd.DataFrame,

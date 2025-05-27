@@ -159,10 +159,10 @@ gp <- ggplot(vis_dt_rf_q67, aes(x=State, y=(norm_oob_pe*100), color = Target)) +
   #facet_wrap(~pred_sex, ncol=2) + 
   theme_bw() +    
   scale_y_continuous(expand = c(0,0), limits=c(9, 20)) +   #expand = c(num1,num2) => line of best fit stops being drawn at y = 25 + (25 - 7)*num1  + num2 = 25 + (25 - 7)*0 + 0 = 25
-  ggtitle("Observed and predicted proportions of S-LGB respondents by state, 2021") +
+  ggtitle("Observed and predicted percentages of S-LGB respondents by state, 2021") +
   xlab("State") +
   geom_label(aes(label=State, fill=Target),colour='white',size=6) +
-  ylab("Proportion identifying as LGB (%)") +
+  ylab("Percentage identifying as LGB (%)") +
   scale_x_discrete(guide = guide_axis(n.dodge = 2)) +
   theme(strip.text=element_text(size=18),
         plot.title=element_text(hjust=0, size=45),
@@ -248,10 +248,10 @@ gp <- ggplot(vis_dt_rf_q67, aes(x=State, y=norm_oob_pe*100, color = Target)) +
   facet_wrap(~pred_sex, ncol=2) + 
   theme_bw() +    
   scale_y_continuous(expand = c(0,0), limits=c(0.0, 30)) +   #expand = c(num1,num2) => line of best fit stops being drawn at y = 25 + (25 - 7)*num1  + num2 = 25 + (25 - 7)*0 + 0 = 25
-  ggtitle("Observed and predicted S-LGB proportions by state and sex, 2021") +
+  ggtitle("Observed and predicted S-LGB percentages by state and sex, 2021") +
   xlab("State") +
   geom_label(aes(label=State, fill=Target),colour='white',size=6) +
-  ylab("Proportion identifying as LGB (%)") +
+  ylab("Percentage identifying as LGB (%)") +
   scale_x_discrete(guide = guide_axis(n.dodge = 2)) +
   theme(strip.text=element_text(size=42),
         plot.title=element_text(hjust=0, size=50),
@@ -367,13 +367,13 @@ geom_point(size=4) +
   facet_wrap(~pred_race, ncol=2) + 
   theme_bw() +    
   scale_y_continuous(expand = c(0,0), limits=c(0.0, 35)) +   #expand = c(num1,num2) => line of best fit stops being drawn at y = 25 + (25 - 7)*num1  + num2 = 25 + (25 - 7)*0 + 0 = 25
-  ggtitle("Observed and predicted S-LGB proportions by state and race, 2021") +
+  ggtitle("Observed and predicted S-LGB percentages by state and race, 2021") +
   xlab("State") +
   geom_label(aes(label=State, fill=Target),colour='white',size=6) +
-  ylab("Proportion identifying as LGB (%)") +
+  ylab("Percentage identifying as LGB (%)") +
   scale_x_discrete(guide = guide_axis(n.dodge = 2)) +
-  theme(strip.text=element_text(size=18),
-        plot.title=element_text(hjust=0, size=45),
+  theme(strip.text=element_text(size=42),
+        plot.title=element_text(hjust=0, size=50),
         axis.text.x=element_blank(),
         axis.text.y=element_text(size=32),
         axis.title=element_text(size=42),
@@ -389,52 +389,13 @@ ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figur
 ```
 #Sex Model - Age Aggregated
 ```
+
 q67_state_preds = rbind(
   get_eval_stats(
     true_prevalences = q67_true_prevalences,
-    prevalence_preds = q67_prevalence_preds, 
-    pred_sex = 'All',
-    pred_age = "3.0",
-    pred_race = 'All',
-    pred_model = 'Logit',
-    pred_col = "General")$state_predictions,
-  get_eval_stats(
-    true_prevalences = q67_true_prevalences,
-    prevalence_preds = q67_prevalence_preds, 
-    pred_age = '4.0',
-    pred_sex = "All",
-    pred_race = 'All',
-    pred_model = 'Logit',
-    pred_col = "General")$state_predictions,
-  get_eval_stats(
-    true_prevalences = q67_true_prevalences,
-    prevalence_preds = q67_prevalence_preds, 
-    pred_sex = 'All',
-    pred_age = "5.0",
-    pred_race = 'All',
-    pred_model = 'Logit',
-    pred_col = "General")$state_predictions,
-  get_eval_stats(
-    true_prevalences = q67_true_prevalences,
-    prevalence_preds = q67_prevalence_preds, 
-    pred_age = '6.0',
-    pred_sex = "All",
-    pred_race = 'All',
-    pred_model = 'Logit',
-    pred_col = "General")$state_predictions,
-  get_eval_stats(
-    true_prevalences = q67_true_prevalences,
-    prevalence_preds = q67_prevalence_preds, 
-    pred_age = '7.0',
-    pred_sex = "All",
-    pred_race = 'All',
-    pred_model = 'Logit',
-    pred_col = "General")$state_predictions,
-  get_eval_stats(
-    true_prevalences = q67_true_prevalences,
     prevalence_preds = q67_sex, 
-    pred_sex = 'All',
-    pred_age = "3.0",
+    pred_age = '3.0',
+    pred_sex = "All",
     pred_race = 'All',
     pred_model = 'RF',
     pred_col = "Sex")$state_predictions,
@@ -449,8 +410,8 @@ q67_state_preds = rbind(
   get_eval_stats(
     true_prevalences = q67_true_prevalences,
     prevalence_preds = q67_sex, 
-    pred_sex = 'All',
-    pred_age = "5.0",
+    pred_age = '5.0',
+    pred_sex = "All",
     pred_race = 'All',
     pred_model = 'RF',
     pred_col = "Sex")$state_predictions,
@@ -475,49 +436,9 @@ q67_state_preds = rbind(
 q67_all_model_summaries = rbind(
   get_eval_stats(
     true_prevalences = q67_true_prevalences,
-    prevalence_preds = q67_prevalence_preds, 
-    pred_sex = 'All',
-    pred_age = "3.0",
-    pred_race = 'All',
-    pred_model = 'Logit',
-    pred_col = "General")$summary_stats,
-  get_eval_stats(
-    true_prevalences = q67_true_prevalences,
-    prevalence_preds = q67_prevalence_preds, 
-    pred_age = '4.0',
-    pred_sex = "All",
-    pred_race = 'All',
-    pred_model = 'Logit',
-    pred_col = "General")$summary_stats,
-  get_eval_stats(
-    true_prevalences = q67_true_prevalences,
-    prevalence_preds = q67_prevalence_preds, 
-    pred_sex = 'All',
-    pred_age = "5.0",
-    pred_race = 'All',
-    pred_model = 'Logit',
-    pred_col = "General")$summary_stats,
-  get_eval_stats(
-    true_prevalences = q67_true_prevalences,
-    prevalence_preds = q67_prevalence_preds, 
-    pred_age = '6.0',
-    pred_sex = "All",
-    pred_race = 'All',
-    pred_model = 'Logit',
-    pred_col = "General")$summary_stats,
-  get_eval_stats(
-    true_prevalences = q67_true_prevalences,
-    prevalence_preds = q67_prevalence_preds, 
-    pred_age = '7.0',
-    pred_sex = "All",
-    pred_race = 'All',
-    pred_model = 'Logit',
-    pred_col = "General")$summary_stats,
-  get_eval_stats(
-    true_prevalences = q67_true_prevalences,
     prevalence_preds = q67_sex, 
-    pred_sex = 'All',
-    pred_age = "3.0",
+    pred_age = '3.0',
+    pred_sex = "All",
     pred_race = 'All',
     pred_model = 'RF',
     pred_col = "Sex")$summary_stats,
@@ -532,25 +453,25 @@ q67_all_model_summaries = rbind(
   get_eval_stats(
     true_prevalences = q67_true_prevalences,
     prevalence_preds = q67_sex, 
-    pred_sex = 'All',
-    pred_age = "5.0",
+    pred_age = '5.0',
+    pred_sex = "All",
     pred_race = 'All',
     pred_model = 'RF',
     pred_col = "Sex")$summary_stats,
   get_eval_stats(
     true_prevalences = q67_true_prevalences,
     prevalence_preds = q67_sex, 
+    pred_race = 'All',
+    pred_sex = "All",
     pred_age = '6.0',
-    pred_sex = "All",
-    pred_race = 'All',
     pred_model = 'RF',
     pred_col = "Sex")$summary_stats,
   get_eval_stats(
     true_prevalences = q67_true_prevalences,
     prevalence_preds = q67_sex, 
-    pred_age = '7.0',
-    pred_sex = "All",
     pred_race = 'All',
+    pred_sex = "All",
+    pred_age = '7.0',
     pred_model = 'RF',
     pred_col = "Sex")$summary_stats
 )
@@ -568,28 +489,36 @@ vis_dt_rf_q67[, pred_model := factor(pred_model, levels = c('Logit','RF'), label
 
 vis_dt_rf_q67[, pred_age := factor(pred_age, levels = c('3.0','4.0','5.0','6.0','7.0'), labels = c("14yo","15yo","16yo","17yo","18+yo"))]
 
-vis_dt_rf_q67_summmary_stats[, pred_age := factor(pred_age, levels = c('3.0','4.0','5.0','6.0','7.0'), labels = c("14yo","15yo","16yo","17yo","18+yo"))]
-    
-gp <- ggplot(vis_dt_rf_q67, aes(x=real_prev, ymin=norm_oob_lb, y=norm_oob_pe, ymax=norm_oob_ub, label=State, color=pred_model)) + 
-  geom_pointrange() + geom_abline(intercept=0, slope=1, linetype = "dashed") + 
-  facet_wrap(~pred_model+pred_age, ncol=5) + 
-  theme_bw() +    
-  geom_label(data=vis_dt_rf_q67_summmary_stats, aes(label=label, x=x, y=y, fill=oob_icc), 
-             vjust=0, hjust=0, inherit.aes=FALSE, color = "Non-Hispanic White", size=5) +
+vis_dt_rf_q67$Target = "Observed"
+vis_dt_rf_q67[State %in% targets,]$Target = "Predicted"
 
-  #scale_color_manual(values = icc_colors, guide = guide_legend(title = "ICC")) +
-  ggtitle("Comparison of the ICC from Estimates of the Proportion of LGB-identity for each State Segregated by Age") +
-  xlab("True YRBS Point Estimate") +
-  ylab("Prediction Interval") +
-  geom_smooth(method = "lm", se = FALSE, linetype = "dashed", ymin=0, fullrange=TRUE, n=2) +
-  scale_x_continuous(expand = c(0,0), limits=c(0, .35)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
-  scale_y_continuous(expand = c(0,0), limits=c(0, .35)) +
-  theme(strip.text=element_text(size=15)) +
-  theme(plot.title=element_text(hjust=0, size=18)) +
-  theme(axis.text=element_text(size=15),
-        axis.title=element_text(size=15)) +
+vis_dt_rf_q67_summmary_stats[, pred_age := factor(pred_age, levels = c('3.0','4.0','5.0','6.0','7.0'), labels = c("14yo","15yo","16yo","17yo","18+yo"))]
+
+
+gp <- ggplot(vis_dt_rf_q67, aes(x=State, y=norm_oob_pe*100, color = Target)) + 
+  geom_point(size=4) + 
+  geom_errorbar(aes(ymin=norm_oob_lb*100, ymax=norm_oob_ub*100),width=.4, linewidth=2) + 
+  facet_wrap(~pred_age, ncol=3) + 
+  theme_bw() +    
+  scale_y_continuous(expand = c(0,0), limits=c(0.0, 35)) +   #expand = c(num1,num2) => line of best fit stops being drawn at y = 25 + (25 - 7)*num1  + num2 = 25 + (25 - 7)*0 + 0 = 25
+  ggtitle("Observed and predicted S-LGB percentages by state and age, 2021") +
+  xlab("State") +
+  geom_label(aes(label=State, fill=Target),colour='white',size=6) +
+  ylab("Percentage identifying as LGB (%)") +
+  scale_x_discrete(guide = guide_axis(n.dodge = 2)) +
+  theme(strip.text=element_text(size=18),
+        plot.title=element_text(hjust=0, size=45),
+        axis.text.x=element_blank(),
+        axis.text.y=element_text(size=32),
+        axis.title=element_text(size=42),
+        legend.text=element_text(size=42),
+        legend.title=element_blank(),
+        legend.position='inside',
+        legend.position.inside = c(0.9, 0.9),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank()) +
   guides(fill='none')
-ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_R_Sex/sexRF-age.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors_CI_Scaled/target_ci_age.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
 
 ```
 #Sex Model - Sex-Race Aggregated
@@ -759,10 +688,10 @@ geom_point(size=4,position = position_dodge(width = 0.5)) +
   facet_wrap(~pred_race, ncol=2) + 
   theme_bw() +    
   scale_y_continuous(expand = c(0,0), limits=c(0.0, 50)) +   #expand = c(num1,num2) => line of best fit stops being drawn at y = 25 + (25 - 7)*num1  + num2 = 25 + (25 - 7)*0 + 0 = 25
-  ggtitle("Observed and predicted S-LGB proportions by state, sex, and race, 2021") +
+  ggtitle("Observed and predicted S-LGB percentages by state, sex, and race, 2021") +
   xlab("State") +
   geom_label(aes(label=State, fill=Target),colour='white',size=6,position = position_dodge(width = 0.5)) +
-  ylab("Proportion identifying as LGB (%)") +
+  ylab("Percentage identifying as LGB (%)") +
   scale_x_discrete(guide = guide_axis(n.dodge = 2)) +
   theme(strip.text=element_text(size=42),
         plot.title=element_text(hjust=0, size=50),
@@ -780,19 +709,27 @@ ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figur
 
     
 gp <- ggplot(vis_dt_rf_q67[real_prev == 0,], aes(x=State, y=norm_oob_pe, color=pred_sex)) + 
-  geom_point(position = position_dodge(width = 0.5), size=4) + 
-  geom_errorbar(aes(ymin=norm_oob_lb, ymax=norm_oob_ub),width=.2, position = position_dodge(width = 0.5)) + 
+  geom_point(size=4) + 
+  geom_errorbar(aes(ymin=norm_oob_lb, ymax=norm_oob_ub),width=.2) + 
   facet_wrap(~pred_race, ncol=2) + 
   theme_bw() +    
-  ggtitle("Comparison of the Proportion of LGB-identity for each Target State, stratified by Sex and Race") +
+  ggtitle("Comparison of the S-LGB percentages in  Target States, stratified by Sex and Race") +
   xlab("State") +
-  ylab("Estimated Proportion") +
-  theme(strip.text=element_text(size=15)) +
-  theme(plot.title=element_text(hjust=0, size=18)) +
-  theme(axis.text=element_text(size=15),
-        axis.title=element_text(size=15)) +
+  ylab("Estimated Percentage") +
+  geom_label(aes(label=State, fill=pred_sex),colour='white',size=6) +
+  theme(strip.text=element_text(size=30),
+        plot.title=element_text(hjust=0, size=40),
+        axis.text.x=element_blank(),
+        axis.text.y=element_text(size=30),
+        axis.title=element_text(size=40),
+        legend.text=element_text(size=40),
+        legend.title=element_blank(),
+        legend.position='inside',
+        legend.position.inside = c(0.9, 0.9),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank()) +
   guides(fill='none')
-ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors/sex_race.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors_CI_Scaled/sex_race.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
 
 ```
 #Sex Model - Sex-Age Aggregated
@@ -986,41 +923,63 @@ gp <- ggplot(vis_dt_rf_q67[real_prev == 0,], aes(x=State, y=norm_oob_pe, color=p
   geom_errorbar(aes(ymin=norm_oob_lb, ymax=norm_oob_ub),width=.2, position = position_dodge(width = 0.5)) + 
   facet_wrap(~pred_age, ncol=2) + 
   theme_bw() +    
-  ggtitle("Comparison of the Proportion of LGB-identity for each Target State, stratified by Sex and Age") +
+  ggtitle("Comparison of the percentage of LGB-identity for each LGB-N State, stratified by Sex and Age") +
   xlab("State") +
-  ylab("Estimated Proportion") +
+  ylab("Estimated Percentage") +
   theme(strip.text=element_text(size=15)) +
   theme(plot.title=element_text(hjust=0, size=18)) +
   theme(axis.text=element_text(size=15),
         axis.title=element_text(size=15)) +
   guides(fill='none')
-ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors/sex_age.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+  
+gp <- ggplot(vis_dt_rf_q67[real_prev == 0,], aes(x=State, y=norm_oob_pe, color=pred_sex)) + 
+  geom_point(size=4) + 
+  geom_errorbar(aes(ymin=norm_oob_lb, ymax=norm_oob_ub),width=.2) + 
+  facet_wrap(~pred_age, ncol=3) + 
+  theme_bw() +    
+  ggtitle("Comparison of the S-LGB percentages in LGB-N States, stratified by Sex and Age") +
+  xlab("State") +
+  ylab("Estimated Percentage") +
+  geom_label(aes(label=State, fill=pred_sex),colour='white',size=6) +
+  theme(strip.text=element_text(size=30),
+        plot.title=element_text(hjust=0, size=40),
+        axis.text.x=element_blank(),
+        axis.text.y=element_text(size=30),
+        axis.title=element_text(size=40),
+        legend.text=element_text(size=30),
+        legend.title=element_blank(),
+        legend.position='inside',
+        legend.position.inside = c(0.9, 0.95),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank()) +
+  guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors_CI_Scaled/sex_age.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
 ```
-#Sex Model - Sex-Age Aggregated
+#Sex Model - Race-Age Aggregated
 ```
 q67_state_preds = rbind(
   get_eval_stats(
     true_prevalences = q67_true_prevalences,
     prevalence_preds = q67_sex, 
-    pred_sex = "1.0",
+    pred_sex = "All",
     pred_age = "3.0",
-    pred_race = 'All',
+    pred_race = '1.0',
     pred_model = 'RF',
     pred_col = "Sex")$state_predictions,
   get_eval_stats(
     true_prevalences = q67_true_prevalences,
     prevalence_preds = q67_sex, 
     pred_age = '4.0',
-    pred_sex = "1.0",
-    pred_race = 'All',
+    pred_race = "1.0",
+    pred_sex = 'All',
     pred_model = 'RF',
     pred_col = "Sex")$state_predictions,
   get_eval_stats(
     true_prevalences = q67_true_prevalences,
     prevalence_preds = q67_sex, 
-    pred_sex = "1.0",
+    pred_race = "1.0",
     pred_age = "5.0",
-    pred_race = 'All',
+    pred_sex = 'All',
     pred_model = 'RF',
     pred_col = "Sex")$state_predictions,
   get_eval_stats(
@@ -1187,9 +1146,9 @@ gp <- ggplot(vis_dt_rf_q67[real_prev == 0,], aes(x=State, y=norm_oob_pe, color=p
   geom_errorbar(aes(ymin=norm_oob_lb, ymax=norm_oob_ub),width=.2, position = position_dodge(width = 0.5)) + 
   facet_wrap(~pred_age, ncol=2) + 
   theme_bw() +    
-  ggtitle("Comparison of the Proportion of LGB-identity for each Target State, stratified by Sex and Age") +
+  ggtitle("Comparison of the Percentage of LGB-identity for each Target State, stratified by Sex and Age") +
   xlab("State") +
-  ylab("Estimated Proportion") +
+  ylab("Estimated Percentage") +
   theme(strip.text=element_text(size=15)) +
   theme(plot.title=element_text(hjust=0, size=18)) +
   theme(axis.text=element_text(size=15),
@@ -1863,17 +1822,175 @@ vis_dt_rf_q67 <- vis_dt_rf_q67 %>%
     
 gp <- ggplot(vis_dt_rf_q67[real_prev == 0,], aes(x=State, y=norm_oob_pe, color=pred_sex)) + 
   geom_point(position = position_dodge(width = 0.5), size=4) + 
-  geom_errorbar(aes(ymin=norm_oob_lb, ymax=norm_oob_ub),width=.2, position = position_dodge(width = 0.5)) + 
-  facet_wrap(~pred_race+pred_age, ncol=2) + 
+  geom_errorbar(aes(ymin=max(0,norm_oob_lb), ymax=norm_oob_ub),width=.2, position = position_dodge(width = 0.5)) + 
+  facet_wrap(~pred_race+pred_age, ncol=5) + 
   theme_bw() +    
-  ggtitle("Comparison of the Proportion of LGB-identity for each Target State, stratified by Sex, Race and Age") +
+  ggtitle("Comparison of the percentage of LGB-identity for each LGB-N State, stratified by Sex, Race and Age") +
   xlab("State") +
-  ylab("Estimated Proportion") +
+  ylab("Estimated Percentage") +
+  geom_label(aes(label=State, fill=pred_sex),colour='white',size=6) +
+  theme(strip.text=element_text(size=25),
+        plot.title=element_text(hjust=0, size=32),
+        axis.text.x=element_blank(),
+        axis.text.y=element_text(size=30),
+        axis.title=element_text(size=32),
+        legend.text=element_text(size=20),
+        legend.title=element_blank(),
+        legend.position='inside',
+        legend.position.inside = c(0.94, 0.97),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank()) +
+    guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors_CI_Scaled/sex_race_age.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+
+vis_dt_rf_q67[norm_oob_lb < 0, norm_oob_lb:=0]
+
+gp <- ggplot(vis_dt_rf_q67[real_prev == 0 & pred_sex == "Female",], aes(x=State, y=norm_oob_pe, color=pred_sex)) + 
+  #geom_point(size=4) + 
+  geom_errorbar(aes(ymin=norm_oob_lb, ymax=norm_oob_ub),width=.4) + 
+  facet_wrap(~pred_race+pred_age, ncol=5) + 
+  theme_bw() +    
+  ggtitle("Comparison of the percentage of LGB-identity for Females in each LGB-N State, stratified by Race and Age") +
+  xlab("State") +
+  ylab("Estimated Percentage") +
+  geom_label(aes(label=State, fill=pred_sex),colour='white',size=6) +
+  theme(strip.text=element_text(size=25),
+        plot.title=element_text(hjust=0, size=32),
+        axis.text.x=element_blank(),
+        axis.text.y=element_text(size=30),
+        axis.title=element_text(size=32),
+        legend.text=element_text(size=20),
+        legend.title=element_blank(),
+        legend.position='inside',
+        legend.position.inside = c(0.94, 0.97),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank()) +
+    guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors_CI_Scaled/Fsex_race_age.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+
+gp <- ggplot(vis_dt_rf_q67[real_prev == 0 & pred_sex == "Male",], aes(x=State, y=norm_oob_pe, color="#00BFC4")) + 
+  #geom_point(size=4) + 
+  geom_errorbar(aes(ymin=norm_oob_lb, ymax=norm_oob_ub),width=.4, color = "#00BFC4") + 
+  facet_wrap(~pred_race+pred_age, ncol=5) + 
+  theme_bw() +    
+  ggtitle("Comparison of the percentage of LGB-identity for Males in each LGB-N State, stratified by Race and Age") +
+  xlab("State") +
+  ylab("Estimated Percentage") +
+  geom_label(aes(label=State, fill="#00BFC4"),colour='white',size=6, fill = "#00BFC4") +
+  theme(strip.text=element_text(size=25),
+        plot.title=element_text(hjust=0, size=32),
+        axis.text.x=element_blank(),
+        axis.text.y=element_text(size=30),
+        axis.title=element_text(size=32),
+        legend.text=element_text(size=20),
+        legend.title=element_blank(),
+        legend.position='inside',
+        legend.position.inside = c(0.94, 0.97),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank()) +
+    guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors_CI_Scaled/Msex_race_age.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+
+
+vis_master <- vis_dt_rf_q67
+
+vis_dt_rf_q67 <- vis_master %>%
+  filter(pred_age == '14yo')
+    
+gp <- ggplot(vis_dt_rf_q67[real_prev == 0,], aes(x=State, y=norm_oob_pe, color=pred_sex)) + 
+  geom_point(position = position_dodge(width = 0.5), size=4) + 
+  geom_errorbar(aes(ymin=norm_oob_lb, ymax=norm_oob_ub),width=.2, position = position_dodge(width = 0.5)) + 
+  facet_wrap(~pred_race, ncol=2) + 
+  theme_bw() +    
+  ggtitle("Comparison of the S-LGB Percentage of 14yo for each Target State, stratified by Sex, and Race") +
+  xlab("State") +
+  ylab("Estimated Percentage") +
   theme(strip.text=element_text(size=15)) +
   theme(plot.title=element_text(hjust=0, size=18)) +
   theme(axis.text=element_text(size=15),
         axis.title=element_text(size=15)) +
   guides(fill='none')
-ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors/sex_race_age.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors_CI_Scaled/sex_race_age14.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+
+vis_dt_rf_q67 <- vis_master %>%
+  filter(pred_age == '15yo')
+    
+gp <- ggplot(vis_dt_rf_q67[real_prev == 0,], aes(x=State, y=norm_oob_pe, color=pred_sex)) + 
+  geom_point(position = position_dodge(width = 0.5), size=4) + 
+  geom_errorbar(aes(ymin=norm_oob_lb, ymax=norm_oob_ub),width=.2, position = position_dodge(width = 0.5)) + 
+  facet_wrap(~pred_race, ncol=2) + 
+  theme_bw() +    
+  ggtitle("Comparison of the S-LGB Percentage of 15yo for each Target State, stratified by Sex, and Race") +
+  xlab("State") +
+  ylab("Estimated Percentage") +
+  theme(strip.text=element_text(size=15)) +
+  theme(plot.title=element_text(hjust=0, size=18)) +
+  theme(axis.text=element_text(size=15),
+        axis.title=element_text(size=15)) +
+  guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors_CI_Scaled/sex_race_age15.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+
+vis_dt_rf_q67 <- vis_master %>%
+  filter(pred_age == '16yo')
+    
+gp <- ggplot(vis_dt_rf_q67[real_prev == 0,], aes(x=State, y=norm_oob_pe, color=pred_sex)) + 
+  geom_point(position = position_dodge(width = 0.5), size=4) + 
+  geom_errorbar(aes(ymin=norm_oob_lb, ymax=norm_oob_ub),width=.2, position = position_dodge(width = 0.5)) + 
+  facet_wrap(~pred_race, ncol=2) + 
+  theme_bw() +    
+  ggtitle("Comparison of the S-LGB Percentage of 16yo for each Target State, stratified by Sex, and Race") +
+  xlab("State") +
+  ylab("Estimated Percentage") +
+  theme(strip.text=element_text(size=15)) +
+  theme(plot.title=element_text(hjust=0, size=18)) +
+  theme(strip.text=element_text(size=18),
+        plot.title=element_text(hjust=0, size=45),
+        axis.text.x=element_blank(),
+        axis.text.y=element_text(size=32),
+        axis.title=element_text(size=42),
+        legend.text=element_text(size=42),
+        legend.title=element_blank(),
+        legend.position='inside',
+        legend.position.inside = c(0.9, 0.9),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank()) +
+        guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors_CI_Scaled/sex_race_age16.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+
+vis_dt_rf_q67 <- vis_master %>%
+  filter(pred_age == '17yo')
+    
+gp <- ggplot(vis_dt_rf_q67[real_prev == 0,], aes(x=State, y=norm_oob_pe, color=pred_sex)) + 
+  geom_point(position = position_dodge(width = 0.5), size=4) + 
+  geom_errorbar(aes(ymin=norm_oob_lb, ymax=norm_oob_ub),width=.2, position = position_dodge(width = 0.5)) + 
+  facet_wrap(~pred_race, ncol=2) + 
+  theme_bw() +    
+  ggtitle("Comparison of the S-LGB Percentage of 17yo for each Target State, stratified by Sex, and Race") +
+  xlab("State") +
+  ylab("Estimated Percentage") +
+  theme(strip.text=element_text(size=15)) +
+  theme(plot.title=element_text(hjust=0, size=18)) +
+  theme(axis.text=element_text(size=15),
+        axis.title=element_text(size=15)) +
+  guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors_CI_Scaled/sex_race_age17.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+
+vis_dt_rf_q67 <- vis_master %>%
+  filter(pred_age == '18+yo')
+    
+gp <- ggplot(vis_dt_rf_q67[real_prev == 0,], aes(x=State, y=norm_oob_pe, color=pred_sex)) + 
+  geom_point(position = position_dodge(width = 0.5), size=4) + 
+  geom_errorbar(aes(ymin=norm_oob_lb, ymax=norm_oob_ub),width=.2, position = position_dodge(width = 0.5)) + 
+  facet_wrap(~pred_race, ncol=2) + 
+  theme_bw() +    
+  ggtitle("Comparison of the S-LGB Percentage of 18+yo for each Target State, stratified by Sex, and Race") +
+  xlab("State") +
+  ylab("Estimated Percentage") +
+  theme(strip.text=element_text(size=15)) +
+  theme(plot.title=element_text(hjust=0, size=18)) +
+  theme(axis.text=element_text(size=15),
+        axis.title=element_text(size=15)) +
+  guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors_CI_Scaled/sex_race_age18.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
 
 ```

@@ -86,11 +86,11 @@ def gen_loo_preds_for_state(state:str,
       #clf.fit(X_filtered,Y_filtered)
       y_p = clf.predict_proba(X[dt.values == state])[:,1]
       
-      y_l = clf.predict_proba(X[dt.values == state],quantile=.025)[:,1]
-      y_h = clf.predict_proba(X[dt.values == state],quantile=.975)[:,1]
+      #y_l = clf.predict_proba(X[dt.values == state],quantile=.025)[:,1]
+      #y_h = clf.predict_proba(X[dt.values == state],quantile=.975)[:,1]
       
       del(clf,X,y,dt,X_filtered,Y_filtered)
-      return y_p, y_l, y_h
+      return y_p
 
 
 #['AK','CA','WY'] do not have 2021 data available, but do have older YRBS
@@ -153,24 +153,44 @@ def create_estimates():
         #X = pd.concat([X.reset_index(drop=True),missing.reset_index(drop=True)],axis=1).reset_index(drop=True)
         for state in targets:
             if len(dl[(dl['sex']==x)&(dl['sitecode']==state)]) > 0:
-                dl.loc[(dl['sex']==x)&(dl['sitecode']==state),'Sex'], dl.loc[(dl['sex']==x)&(dl['sitecode']==state),'SexL'], dl.loc[(dl['sex']==x)&(dl['sitecode']==state),'SexH'] = gen_loo_preds_for_state(state, X, y, dl_x['sitecode'],w,args)
-    dl.to_csv(ROOT_DIR+r'Output/target_estimates_2024_07_22_interval.csv')
+                dl.loc[(dl['sex']==x)&(dl['sitecode']==state),'Sex'] = gen_loo_preds_for_state(state, X, y, dl_x['sitecode'],w,args)
+    dl.to_csv(ROOT_DIR+r'Output/target_estimates_2024_11_16_interval.csv')
 
-create_estimates()
+#create_estimates()
 
 #Returns number of weighted individuals in sample nationally and the state median
-def group_demography(dl:pd.DataFrame(), categories:list = [], option:str = 'median'):
+def group_demography(dl:pd.DataFrame(), categories:list = ['sex','race4','age'], option:str = 'median'):
+    dl.loc[dl['age']<3,'age']=3
     
-    national = dl.groupby(categories,as_index=False)['weight'].sum()
-    national['Percent'] = national['weight'].values/dl['weight'].sum()
+    national = dl.groupby(categories,as_index=False)['weight'].count()
+    national['Percent'] = national['weight'].values/dl['weight'].count()
     
-    state_med = dl.groupby(['sitecode']+categories,as_index=False)['weight'].sum()
-    state_med_w = state_med.groupby(['sitecode'],as_index=False)['weight'].sum()
+    state_med = dl.groupby(['sitecode']+categories,as_index=False)['weight'].count()
+    state_med_w = dl.groupby(['sitecode'],as_index=False)['weight'].count()
     state_med['Percent']=0
     for s in pd.unique(state_med['sitecode']):
         state_med.loc[state_med['sitecode']==s,'Percent'] = state_med.loc[state_med['sitecode']==s,'weight'].values/state_med_w.loc[state_med_w['sitecode']==s,'weight'].values
     state_med = state_med.groupby(categories,as_index=False)[['weight','Percent']].agg(option)
     return national, state_med
+
+def decode_categories(dl:pd.DataFrame(), path = ROOT_DIR+r'Output/national_demographics.csv'):
+    dl.columns = ['Sex', 'Race and Ethnicity', 'Age', 'Population #', 'Population %']
+    dl.loc[dl['Sex']==1,'Sex'] = 'Female'
+    dl.loc[dl['Sex']==2,'Sex'] = 'Male'
+    dl.loc[dl['Race and Ethnicity']==1,'Race and Ethnicity'] = 'Non-Hispanic White'
+    dl.loc[dl['Race and Ethnicity']==2,'Race and Ethnicity'] = 'Non-Hispanic Black'
+    dl.loc[dl['Race and Ethnicity']==3,'Race and Ethnicity'] = 'Hispanic'
+    dl.loc[dl['Race and Ethnicity']==4,'Race and Ethnicity'] = 'Non-Hispanic American Indian/Alaska Native, Asian, Native Hawaiian, Other Pacific Islander, or Non-Hispanic Multiracial'
+    dl.loc[dl['Age']==3,'Age'] = '14yo'
+    dl.loc[dl['Age']==4,'Age'] = '15yo'
+    dl.loc[dl['Age']==5,'Age'] = '16yo'
+    dl.loc[dl['Age']==6,'Age'] = '17yo'
+    dl.loc[dl['Age']==7,'Age'] = '18+yo'
+    dl.to_csv(path)
+    return
+
+group_demography(read_csv(filename='target_input').drop(['q65','q65_is_missing'],axis=1))
+group_demography(pd.read_csv(ROOT_DIR+r'Output/target_estimates_2024_11_16_interval.csv',index_col=0))
 
 def calculate_sizes():
     dl = read_csv(filename='target_input').drop(['q65','q65_is_missing'],axis=1)

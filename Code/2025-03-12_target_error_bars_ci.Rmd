@@ -1,0 +1,1997 @@
+---
+title: "Train Models and Make Leave-One-Out State-level Predictions"
+output: md_document
+---
+options(repr.plot.height = 800, repr.plot.width = 1200)
+```{r, results=FALSE, message=FALSE, warning=FALSE}
+library(data.table)
+library(ggplot2)
+library(rpart)
+library(irr)
+library(Hmisc)
+library(printr)
+library(dplyr)
+```
+
+#### Load LOO State predictions from train_and_predict notebooks
+
+```{r, warning=FALSE}
+#dat = fread(file="C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Output/compiled_rf_targets_2024_07_23.csv")
+dat = fread(file="C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Output/2024_07_25_compiled_targets.csv")
+dat$Model <- 'RF'
+#ci_dat = fread(file="C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Output/2024_07_25_confidence_intervals.csv")
+
+targets = dat[,sum(W.T),sitecode]$sitecode[dat[,sum(W.T),sitecode]$V1==0]
+q67_sex=dat[,.(Sex, L.B, U.B), by=c('sitecode','sex','race4','age','Population','Model')]
+q67_sex[,L.B := as.numeric(L.B)]
+q67_sex[,U.B := as.numeric(U.B)]
+q67_true_prevalences = dat[,W.T,  by=c('sitecode','sex','race4','age','Population','Model')]
+
+
+get_eval_stats = function(true_prevalences, prevalence_preds, pred_sex, pred_race, pred_age, pred_col, pred_model) {
+  
+  subset_dt = prevalence_preds[
+    sex == pred_sex &
+    race4 == pred_race &
+    age == pred_age &
+    Model == pred_model
+  ]
+
+  pred_prev_by_state = subset_dt[,.(
+    sitecode,
+    pred_prev = get(pred_col),
+    Population,L.B,U.B
+  )]
+
+  # add real prevs
+  pred_prev_by_state = merge(pred_prev_by_state, true_prevalences[sex == pred_sex &
+    race4 == pred_race &
+    age == pred_age & Model == pred_model], by = c('sitecode'))
+  #pred_prev_by_state = merge(pred_prev_by_state, ci_dat, by = c('sitecode'))
+
+  # prediction intervals using empirical out-of-bag T distribtion
+  pred_prev_by_state = rbindlist(lapply(pred_prev_by_state[, unique(sitecode)], function(s) {
+    if (s %in% targets){
+
+      oob_mean_bias = pred_prev_by_state[!(sitecode %in% targets), mean(W.T - pred_prev)]
+      oob_sd = pred_prev_by_state[!(sitecode %in% targets), sd(W.T - pred_prev)]
+      oob_df = pred_prev_by_state[!(sitecode %in% targets), .N] - 1
+      
+      real_prev_interval = binconf(pred_prev_by_state[sitecode == s, W.T*Population.x], 
+                                   pred_prev_by_state[sitecode == s, Population.x])
+  
+      message(paste(s, oob_mean_bias, oob_df, oob_sd))
+      #print(s, oob_mean_bias,oob_df, oob_sd)
+      return(data.table(
+        State = s,
+        real_prev = pred_prev_by_state[sitecode == s, W.T],
+        # T out-of-bag method
+        norm_oob_pe = pred_prev_by_state[sitecode == s, pred_prev + oob_mean_bias],
+        norm_oob_lb = pred_prev_by_state[sitecode == s, pred_prev + oob_mean_bias - qt(0.975, oob_df)*oob_sd],
+        norm_oob_ub = pred_prev_by_state[sitecode == s, pred_prev + oob_mean_bias + qt(0.975, oob_df)*oob_sd]
+        
+      ))
+    }else{
+      message(paste(pred_prev_by_state[sitecode == s, W.T]))
+      return(data.table(
+        State = s,
+        real_prev = pred_prev_by_state[sitecode == s, W.T],
+        # CI method
+        norm_oob_pe = pred_prev_by_state[sitecode == s, pred_prev],
+        norm_oob_lb = pred_prev_by_state[sitecode == s, L.B],
+        norm_oob_ub = pred_prev_by_state[sitecode == s, U.B]
+      ))
+    }
+
+  }))
+
+  # add columns to state predictions dt
+  pred_prev_by_state[,`:=`(
+    pred_sex = paste(toString(pred_sex)),
+    pred_race = paste(toString(pred_race)),
+    pred_age = paste(toString(pred_age)),
+    pred_model = paste(toString(pred_model))
+  )]
+  
+  # summary result dt
+  oob_icc_res = icc(pred_prev_by_state[real_prev > 0, .(norm_oob_pe, real_prev)], model = "oneway", type = "agreement", unit = "average")
+  summary_dt = data.table(
+    pred_sex, pred_race, pred_age, pred_model,
+    oob_icc = round(oob_icc_res$value,3),
+    oob_icc_pval = round(oob_icc_res$p.value,3),
+    oob_coverage = mean(pred_prev_by_state[, norm_oob_lb < real_prev & norm_oob_ub > real_prev])
+  )
+
+
+  return(list(
+    state_predictions = pred_prev_by_state,
+    summary_stats = summary_dt
+  ))
+}
+```
+#### Inspect LOO RF predictions for each state and prediction dataset
+
+####SEX
+#Sex Model - General
+```
+q67_state_preds = rbind(
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex,
+    pred_sex = 'All',
+    pred_race = "All",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions
+)
+
+q67_all_model_summaries = rbind(
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = 'All',
+    pred_race = "All",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats
+)
+
+vis_dt_rf_q67=q67_state_preds
+vis_dt_rf_q67_summmary_stats=q67_all_model_summaries
+
+vis_dt_rf_q67_summmary_stats[, `:=`(
+  label = paste0("ICC: ", oob_icc, " (coverage: ", round(oob_coverage,2), ")"),
+  x = vis_dt_rf_q67[,min(real_prev)],
+  y = vis_dt_rf_q67[,max(norm_oob_pe)]
+  )]
+  
+vis_dt_rf_q67$Target = "Observed"
+vis_dt_rf_q67[State %in% targets,]$Target = "Predicted"
+
+vis_dt_rf_q67[, pred_model := factor(pred_model, levels = c('RF'), labels = c("Random Forest"))]
+vis_dt_rf_q67_summmary_stats[, pred_model := factor(pred_model, levels = c('RF'), labels = c("Random Forest"))]
+
+vis_dt_rf_q67$State <- factor(vis_dt_rf_q67$State, levels = vis_dt_rf_q67$State[order(vis_dt_rf_q67$norm_oob_pe, decreasing = TRUE)])
+state_order = vis_dt_rf_q67$State[order(vis_dt_rf_q67$norm_oob_pe, decreasing = TRUE)]
+
+gp <- ggplot(vis_dt_rf_q67, aes(x=State, y=(norm_oob_pe*100), color = Target)) + 
+  geom_point(size=4) + 
+  geom_errorbar(aes(ymin=100*norm_oob_lb, ymax=100*norm_oob_ub),width=.3, linewidth=1.5) + 
+  #facet_wrap(~pred_sex, ncol=2) + 
+  theme_bw() +    
+  scale_y_continuous(expand = c(0,0), limits=c(9, 20)) +   #expand = c(num1,num2) => line of best fit stops being drawn at y = 25 + (25 - 7)*num1  + num2 = 25 + (25 - 7)*0 + 0 = 25
+  ggtitle("Observed and predicted percentages of S-LGB respondents by state, 2021") +
+  xlab("State") +
+  geom_label(aes(label=State, fill=Target),colour='white',size=6) +
+  ylab("Percentage identifying as LGB (%)") +
+  scale_x_discrete(guide = guide_axis(n.dodge = 2)) +
+  theme(strip.text=element_text(size=18),
+        plot.title=element_text(hjust=0, size=45),
+        axis.text.x=element_blank(),
+        axis.text.y=element_text(size=32),
+        axis.title=element_text(size=42),
+        legend.text=element_text(size=42),
+        legend.title=element_blank(),
+        legend.position='inside',
+        legend.position.inside = c(0.9, 0.9),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank()) +
+  guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/2025_Update/general.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+
+```
+#Sex Model - Sex Aggregated
+```
+q67_state_preds = rbind(
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = '1.0',
+    pred_race = "All",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = '2.0',
+    pred_race = "All",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions
+)
+
+q67_all_model_summaries = rbind(
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = '1.0',
+    pred_race = "All",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = '2.0',
+    pred_race = "All",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats
+)
+
+
+vis_dt_rf_q67=q67_state_preds
+vis_dt_rf_q67_summmary_stats=q67_all_model_summaries
+
+vis_dt_rf_q67_summmary_stats[, `:=`(
+  label = paste0("ICC: ", oob_icc, " (p-val: ", oob_icc_pval,"; coverage: ", round(oob_coverage,2), ")"),
+  x = vis_dt_rf_q67[,min(real_prev)],
+  y = vis_dt_rf_q67[,max(norm_oob_pe)]
+  )]
+
+vis_dt_rf_q67[, pred_sex := factor(pred_sex, levels = c('1.0','2.0'), labels = c("Female","Male"))]
+
+
+vis_dt_rf_q67[, pred_model := factor(pred_model, levels = c('RF'), labels = c("RF"))]
+
+vis_dt_rf_q67_summmary_stats[, pred_sex := factor(pred_sex, levels = c('1.0','2.0'), labels = c("Female","Male"))]
+
+vis_dt_rf_q67$Target = "Observed"
+vis_dt_rf_q67[State %in% targets,]$Target = "Predicted"
+
+vis_dt_rf_q67[, State := factor(State, levels = state_order)]
+
+
+gp <- ggplot(vis_dt_rf_q67, aes(x=State, y=norm_oob_pe*100, color = Target)) + 
+  geom_point(size=4) + 
+  geom_errorbar(aes(ymin=norm_oob_lb*100, ymax=norm_oob_ub*100),width=.4, linewidth=2) + 
+  facet_wrap(~pred_sex, ncol=2) + 
+  theme_bw() +    
+  scale_y_continuous(expand = c(0,0), limits=c(0.0, 30)) +   #expand = c(num1,num2) => line of best fit stops being drawn at y = 25 + (25 - 7)*num1  + num2 = 25 + (25 - 7)*0 + 0 = 25
+  ggtitle("Observed and predicted S-LGB percentages by state and sex, 2021") +
+  xlab("State") +
+  geom_label(aes(label=State, fill=Target),colour='white',size=6) +
+  ylab("Percentage identifying as LGB (%)") +
+  scale_x_discrete(guide = guide_axis(n.dodge = 2)) +
+  theme(strip.text=element_text(size=42),
+        plot.title=element_text(hjust=0, size=50),
+        axis.text.x=element_blank(),
+        axis.text.y=element_text(size=32),
+        axis.title=element_text(size=42),
+        legend.text=element_text(size=42),
+        legend.title=element_blank(),
+        legend.position='inside',
+        legend.position.inside = c(0.9, 0.9),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank()) +
+  guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors_CI_Scaled/sex.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+
+```
+#Sex Model - Race Aggregated
+```
+q67_state_preds = rbind(
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '1.0',
+    pred_sex = "All",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '2.0',
+    pred_sex = "All",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '3.0',
+    pred_sex = "All",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '4.0',
+    pred_sex = "All",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions
+)
+
+q67_all_model_summaries = rbind(
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '1.0',
+    pred_sex = "All",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '2.0',
+    pred_sex = "All",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '3.0',
+    pred_sex = "All",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '4.0',
+    pred_sex = "All",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats
+)
+
+vis_dt_rf_q67=q67_state_preds
+vis_dt_rf_q67_summmary_stats=q67_all_model_summaries
+
+vis_dt_rf_q67_summmary_stats[, `:=`(
+  label = paste0("ICC: ", oob_icc, " (p-val: ", oob_icc_pval,"; coverage: ", round(oob_coverage,2), ")"),
+  x = vis_dt_rf_q67[,min(real_prev)],
+  y = vis_dt_rf_q67[,max(norm_oob_pe)]
+  )]
+
+vis_dt_rf_q67[, pred_race := factor(pred_race, levels = c('1.0','2.0','3.0','4.0'), labels = c("Non-Hispanic White","Non-Hispanic Black","Hispanic","Other"))]
+
+vis_dt_rf_q67_summmary_stats[, pred_race := factor(pred_race, levels = c('1.0','2.0','3.0','4.0'), labels = c("Non-Hispanic White","Non-Hispanic Black","Hispanic","Other"))]
+    
+#vis_dt_rf_q67 <- vis_dt_rf_q67 %>%
+#  filter(State %in% targets)
+
+vis_dt_rf_q67$Target = "Observed"
+vis_dt_rf_q67[State %in% targets,]$Target = "Predicted"
+
+vis_dt_rf_q67[, State := factor(State, levels = state_order)]
+
+gp <- ggplot(vis_dt_rf_q67, aes(x=State, y=norm_oob_pe*100, color = Target)) + 
+geom_point(size=4) + 
+  geom_errorbar(aes(ymin=norm_oob_lb*100, ymax=norm_oob_ub*100),width=.4, linewidth=2) + 
+  facet_wrap(~pred_race, ncol=2) + 
+  theme_bw() +    
+  scale_y_continuous(expand = c(0,0), limits=c(0.0, 35)) +   #expand = c(num1,num2) => line of best fit stops being drawn at y = 25 + (25 - 7)*num1  + num2 = 25 + (25 - 7)*0 + 0 = 25
+  ggtitle("Observed and predicted S-LGB percentages by state and race, 2021") +
+  xlab("State") +
+  geom_label(aes(label=State, fill=Target),colour='white',size=6) +
+  ylab("Percentage identifying as LGB (%)") +
+  scale_x_discrete(guide = guide_axis(n.dodge = 2)) +
+  theme(strip.text=element_text(size=42),
+        plot.title=element_text(hjust=0, size=50),
+        axis.text.x=element_blank(),
+        axis.text.y=element_text(size=32),
+        axis.title=element_text(size=42),
+        legend.text=element_text(size=42),
+        legend.title=element_blank(),
+        legend.position='inside',
+        legend.position.inside = c(0.9, 0.9),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank()) +
+  guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors_CI_Scaled/target_ci_race.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+
+```
+#Sex Model - Age Aggregated
+```
+
+q67_state_preds = rbind(
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '3.0',
+    pred_sex = "All",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "All",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '5.0',
+    pred_sex = "All",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "All",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "All",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions
+)
+
+q67_all_model_summaries = rbind(
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '3.0',
+    pred_sex = "All",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "All",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '5.0',
+    pred_sex = "All",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = 'All',
+    pred_sex = "All",
+    pred_age = '6.0',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = 'All',
+    pred_sex = "All",
+    pred_age = '7.0',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats
+)
+
+vis_dt_rf_q67=q67_state_preds
+vis_dt_rf_q67_summmary_stats=q67_all_model_summaries
+
+vis_dt_rf_q67_summmary_stats[, `:=`(
+  label = paste0("ICC: ", oob_icc, " (p-val: ", oob_icc_pval,"; coverage: ", round(oob_coverage,2), ")"),
+  x = vis_dt_rf_q67[,min(real_prev)],
+  y = vis_dt_rf_q67[,max(norm_oob_pe)]
+  )]
+
+vis_dt_rf_q67[, pred_model := factor(pred_model, levels = c('Logit','RF'), labels = c("Logit","RF"))]
+
+vis_dt_rf_q67[, pred_age := factor(pred_age, levels = c('3.0','4.0','5.0','6.0','7.0'), labels = c("14yo","15yo","16yo","17yo","18+yo"))]
+
+vis_dt_rf_q67$Target = "Observed"
+vis_dt_rf_q67[State %in% targets,]$Target = "Predicted"
+
+vis_dt_rf_q67_summmary_stats[, pred_age := factor(pred_age, levels = c('3.0','4.0','5.0','6.0','7.0'), labels = c("14yo","15yo","16yo","17yo","18+yo"))]
+
+
+gp <- ggplot(vis_dt_rf_q67, aes(x=State, y=norm_oob_pe*100, color = Target)) + 
+  geom_point(size=4) + 
+  geom_errorbar(aes(ymin=norm_oob_lb*100, ymax=norm_oob_ub*100),width=.4, linewidth=2) + 
+  facet_wrap(~pred_age, ncol=3) + 
+  theme_bw() +    
+  scale_y_continuous(expand = c(0,0), limits=c(0.0, 35)) +   #expand = c(num1,num2) => line of best fit stops being drawn at y = 25 + (25 - 7)*num1  + num2 = 25 + (25 - 7)*0 + 0 = 25
+  ggtitle("Observed and predicted S-LGB percentages by state and age, 2021") +
+  xlab("State") +
+  geom_label(aes(label=State, fill=Target),colour='white',size=6) +
+  ylab("Percentage identifying as LGB (%)") +
+  scale_x_discrete(guide = guide_axis(n.dodge = 2)) +
+  theme(strip.text=element_text(size=18),
+        plot.title=element_text(hjust=0, size=45),
+        axis.text.x=element_blank(),
+        axis.text.y=element_text(size=32),
+        axis.title=element_text(size=42),
+        legend.text=element_text(size=42),
+        legend.title=element_blank(),
+        legend.position='inside',
+        legend.position.inside = c(0.9, 0.9),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank()) +
+  guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors_CI_Scaled/target_ci_age.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+
+```
+#Sex Model - Sex-Race Aggregated
+```
+q67_state_preds = rbind(
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '1.0',
+    pred_sex = "1.0",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '2.0',
+    pred_sex = "1.0",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '3.0',
+    pred_sex = "1.0",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '4.0',
+    pred_sex = "1.0",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '1.0',
+    pred_sex = "2.0",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '2.0',
+    pred_sex = "2.0",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '3.0',
+    pred_sex = "2.0",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '4.0',
+    pred_sex = "2.0",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions
+)
+
+q67_all_model_summaries = rbind(
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '1.0',
+    pred_sex = "1.0",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '2.0',
+    pred_sex = "1.0",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '3.0',
+    pred_sex = "1.0",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '4.0',
+    pred_sex = "1.0",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '1.0',
+    pred_sex = "2.0",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '2.0',
+    pred_sex = "2.0",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '3.0',
+    pred_sex = "2.0",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = '4.0',
+    pred_sex = "2.0",
+    pred_age = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats
+)
+
+vis_dt_rf_q67=q67_state_preds
+vis_dt_rf_q67_summmary_stats=q67_all_model_summaries
+
+vis_dt_rf_q67_summmary_stats[, `:=`(
+  label = paste0("ICC: ", oob_icc, " (p-val: ", oob_icc_pval,"; coverage: ", round(oob_coverage,2), ")"),
+  x = vis_dt_rf_q67[,min(real_prev)],
+  y = vis_dt_rf_q67[,max(norm_oob_pe)]
+  )]
+
+vis_dt_rf_q67[, pred_sex := factor(pred_sex, levels = c('1.0','2.0'), labels = c("Female","Male"))]
+vis_dt_rf_q67[, pred_race := factor(pred_race, levels = c('1.0','2.0','3.0','4.0'), labels = c("Non-Hispanic White","Non-Hispanic Black","Hispanic","Other"))]
+
+vis_dt_rf_q67_summmary_stats[, pred_sex := factor(pred_sex, levels = c('1.0','2.0'), labels = c("Female","Male"))]
+vis_dt_rf_q67_summmary_stats[, pred_race := factor(pred_race, levels = c('1.0','2.0','3.0','4.0'), labels = c("Non-Hispanic White","Non-Hispanic Black","Hispanic","Other"))]
+
+library(dplyr)
+
+#vis_dt_rf_q67 <- vis_dt_rf_q67 %>%
+#  filter(State %in% targets)
+
+vis_dt_rf_q67$Target = "Observed"
+vis_dt_rf_q67[State %in% targets,]$Target = "Predicted"
+
+vis_dt_rf_q67[, State := factor(State, levels = state_order)]
+
+gp <- ggplot(vis_dt_rf_q67[State !='WV',], aes(x=State, y=norm_oob_pe*100, color = Target)) + 
+geom_point(size=4,position = position_dodge(width = 0.5)) + 
+  geom_errorbar(aes(ymin=norm_oob_lb*100, ymax=norm_oob_ub*100),position = position_dodge(width = 0.5), width=.4, linewidth=2) + 
+  facet_wrap(~pred_race, ncol=2) + 
+  theme_bw() +    
+  scale_y_continuous(expand = c(0,0), limits=c(0.0, 50)) +   #expand = c(num1,num2) => line of best fit stops being drawn at y = 25 + (25 - 7)*num1  + num2 = 25 + (25 - 7)*0 + 0 = 25
+  ggtitle("Observed and predicted S-LGB percentages by state, sex, and race, 2021") +
+  xlab("State") +
+  geom_label(aes(label=State, fill=Target),colour='white',size=6,position = position_dodge(width = 0.5)) +
+  ylab("Percentage identifying as LGB (%)") +
+  scale_x_discrete(guide = guide_axis(n.dodge = 2)) +
+  theme(strip.text=element_text(size=42),
+        plot.title=element_text(hjust=0, size=50),
+        axis.text.x=element_blank(),
+        axis.text.y=element_text(size=32),
+        axis.title=element_text(size=42),
+        legend.text=element_text(size=42),
+        legend.title=element_blank(),
+        legend.position='inside',
+        legend.position.inside = c(0.9, 0.9),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank()) +
+  guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors_CI_Scaled/target_ci_sex_race.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+
+    
+gp <- ggplot(vis_dt_rf_q67[real_prev == 0,], aes(x=State, y=norm_oob_pe, color=pred_sex)) + 
+  geom_point(size=4) + 
+  geom_errorbar(aes(ymin=norm_oob_lb, ymax=norm_oob_ub),width=.2) + 
+  facet_wrap(~pred_race, ncol=2) + 
+  theme_bw() +    
+  ggtitle("Comparison of the S-LGB percentages in  Target States, stratified by Sex and Race") +
+  xlab("State") +
+  ylab("Estimated Percentage") +
+  geom_label(aes(label=State, fill=pred_sex),colour='white',size=6) +
+  theme(strip.text=element_text(size=30),
+        plot.title=element_text(hjust=0, size=40),
+        axis.text.x=element_blank(),
+        axis.text.y=element_text(size=30),
+        axis.title=element_text(size=40),
+        legend.text=element_text(size=40),
+        legend.title=element_blank(),
+        legend.position='inside',
+        legend.position.inside = c(0.9, 0.9),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank()) +
+  guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors_CI_Scaled/sex_race.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+
+```
+#Sex Model - Sex-Age Aggregated
+```
+q67_state_preds = rbind(
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "1.0",
+    pred_age = "3.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "1.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "1.0",
+    pred_age = "5.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "1.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "1.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "3.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "2.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "5.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "2.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "2.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions
+)
+
+q67_all_model_summaries = rbind(
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "1.0",
+    pred_age = "3.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "1.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "1.0",
+    pred_age = "5.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "1.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "1.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "3.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "2.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "5.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "2.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "2.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats
+)
+
+vis_dt_rf_q67=q67_state_preds
+vis_dt_rf_q67_summmary_stats=q67_all_model_summaries
+
+vis_dt_rf_q67_summmary_stats[, `:=`(
+  label = paste0("ICC: ", oob_icc, " (p-val: ", oob_icc_pval,"; coverage: ", round(oob_coverage,2), ")"),
+  x = vis_dt_rf_q67[,min(real_prev)],
+  y = vis_dt_rf_q67[,max(norm_oob_pe)]
+  )]
+
+vis_dt_rf_q67[, pred_sex := factor(pred_sex, levels = c('1.0','2.0'), labels = c("Female","Male"))]
+vis_dt_rf_q67[, pred_age := factor(pred_age, levels = c('3.0','4.0','5.0','6.0','7.0'), labels = c("14yo","15yo","16yo","17yo","18+yo"))]
+
+vis_dt_rf_q67_summmary_stats[, pred_sex := factor(pred_sex, levels = c('1.0','2.0'), labels = c("Female","Male"))]
+vis_dt_rf_q67_summmary_stats[, pred_age := factor(pred_age, levels = c('3.0','4.0','5.0','6.0','7.0'), labels = c("14yo","15yo","16yo","17yo","18+yo"))]
+    
+vis_dt_rf_q67 <- vis_dt_rf_q67 %>%
+  filter(State %in% targets)
+    
+gp <- ggplot(vis_dt_rf_q67[real_prev == 0,], aes(x=State, y=norm_oob_pe, color=pred_sex)) + 
+  geom_point(position = position_dodge(width = 0.5), size=4) + 
+  geom_errorbar(aes(ymin=norm_oob_lb, ymax=norm_oob_ub),width=.2, position = position_dodge(width = 0.5)) + 
+  facet_wrap(~pred_age, ncol=2) + 
+  theme_bw() +    
+  ggtitle("Comparison of the percentage of LGB-identity for each LGB-N State, stratified by Sex and Age") +
+  xlab("State") +
+  ylab("Estimated Percentage") +
+  theme(strip.text=element_text(size=15)) +
+  theme(plot.title=element_text(hjust=0, size=18)) +
+  theme(axis.text=element_text(size=15),
+        axis.title=element_text(size=15)) +
+  guides(fill='none')
+  
+gp <- ggplot(vis_dt_rf_q67[real_prev == 0,], aes(x=State, y=norm_oob_pe, color=pred_sex)) + 
+  geom_point(size=4) + 
+  geom_errorbar(aes(ymin=norm_oob_lb, ymax=norm_oob_ub),width=.2) + 
+  facet_wrap(~pred_age, ncol=3) + 
+  theme_bw() +    
+  ggtitle("Comparison of the S-LGB percentages in LGB-N States, stratified by Sex and Age") +
+  xlab("State") +
+  ylab("Estimated Percentage") +
+  geom_label(aes(label=State, fill=pred_sex),colour='white',size=6) +
+  theme(strip.text=element_text(size=30),
+        plot.title=element_text(hjust=0, size=40),
+        axis.text.x=element_blank(),
+        axis.text.y=element_text(size=30),
+        axis.title=element_text(size=40),
+        legend.text=element_text(size=30),
+        legend.title=element_blank(),
+        legend.position='inside',
+        legend.position.inside = c(0.9, 0.95),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank()) +
+  guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors_CI_Scaled/sex_age.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+```
+#Sex Model - Race-Age Aggregated
+```
+q67_state_preds = rbind(
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "All",
+    pred_age = "3.0",
+    pred_race = '1.0',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_race = "1.0",
+    pred_sex = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_race = "1.0",
+    pred_age = "5.0",
+    pred_sex = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "1.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "1.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "3.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "2.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "5.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "2.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "2.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions
+)
+
+q67_all_model_summaries = rbind(
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "1.0",
+    pred_age = "3.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "1.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "1.0",
+    pred_age = "5.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "1.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "1.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "3.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "2.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "5.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "2.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "2.0",
+    pred_race = 'All',
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats
+)
+
+vis_dt_rf_q67=q67_state_preds
+vis_dt_rf_q67_summmary_stats=q67_all_model_summaries
+
+vis_dt_rf_q67_summmary_stats[, `:=`(
+  label = paste0("ICC: ", oob_icc, " (p-val: ", oob_icc_pval,"; coverage: ", round(oob_coverage,2), ")"),
+  x = vis_dt_rf_q67[,min(real_prev)],
+  y = vis_dt_rf_q67[,max(norm_oob_pe)]
+  )]
+
+vis_dt_rf_q67[, pred_sex := factor(pred_sex, levels = c('1.0','2.0'), labels = c("Female","Male"))]
+vis_dt_rf_q67[, pred_age := factor(pred_age, levels = c('3.0','4.0','5.0','6.0','7.0'), labels = c("14yo","15yo","16yo","17yo","18+yo"))]
+
+vis_dt_rf_q67_summmary_stats[, pred_sex := factor(pred_sex, levels = c('1.0','2.0'), labels = c("Female","Male"))]
+vis_dt_rf_q67_summmary_stats[, pred_age := factor(pred_age, levels = c('3.0','4.0','5.0','6.0','7.0'), labels = c("14yo","15yo","16yo","17yo","18+yo"))]
+    
+vis_dt_rf_q67 <- vis_dt_rf_q67 %>%
+  filter(State %in% targets)
+    
+gp <- ggplot(vis_dt_rf_q67[real_prev == 0,], aes(x=State, y=norm_oob_pe, color=pred_sex)) + 
+  geom_point(position = position_dodge(width = 0.5), size=4) + 
+  geom_errorbar(aes(ymin=norm_oob_lb, ymax=norm_oob_ub),width=.2, position = position_dodge(width = 0.5)) + 
+  facet_wrap(~pred_age, ncol=2) + 
+  theme_bw() +    
+  ggtitle("Comparison of the Percentage of LGB-identity for each Target State, stratified by Sex and Age") +
+  xlab("State") +
+  ylab("Estimated Percentage") +
+  theme(strip.text=element_text(size=15)) +
+  theme(plot.title=element_text(hjust=0, size=18)) +
+  theme(axis.text=element_text(size=15),
+        axis.title=element_text(size=15)) +
+  guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors/sex_age.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+```
+#Sex Model - Sex-Race-Age Aggregated
+```
+q67_state_preds = rbind(
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '3.0',
+    pred_sex = "1.0",
+    pred_race = "1.0",
+    pred_model = 'RF', pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "1.0",
+    pred_race = "1.0",
+    pred_model = 'RF', pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "1.0",
+    pred_age = "5.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "1.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "1.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "1.0",
+    pred_age = "3.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "1.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "1.0",
+    pred_age = "5.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "1.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "1.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "1.0",
+    pred_age = "3.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "1.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "1.0",
+    pred_age = "5.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "1.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "1.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "1.0",
+    pred_age = "3.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "1.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "1.0",
+    pred_age = "5.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "1.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "1.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "3.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "2.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "5.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "2.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "2.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "3.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "2.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "5.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "2.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "2.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "3.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "2.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "5.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "2.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "2.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "3.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "2.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "5.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "2.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "2.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$state_predictions
+)
+
+
+q67_all_model_summaries = rbind(
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '3.0',
+    pred_sex = "1.0",
+    pred_race = "1.0",
+    pred_model = 'RF', pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "1.0",
+    pred_race = "1.0",
+    pred_model = 'RF', pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "1.0",
+    pred_age = "5.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "1.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "1.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "1.0",
+    pred_age = "3.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "1.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "1.0",
+    pred_age = "5.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "1.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "1.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "1.0",
+    pred_age = "3.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "1.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "1.0",
+    pred_age = "5.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "1.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "1.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "1.0",
+    pred_age = "3.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "1.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "1.0",
+    pred_age = "5.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "1.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "1.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "3.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "2.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "5.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "2.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "2.0",
+    pred_race = "1.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "3.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "2.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "5.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "2.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "2.0",
+    pred_race = "2.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "3.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "2.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "5.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "2.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "2.0",
+    pred_race = "3.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "3.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '4.0',
+    pred_sex = "2.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_sex = "2.0",
+    pred_age = "5.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '6.0',
+    pred_sex = "2.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats,
+  get_eval_stats(
+    true_prevalences = q67_true_prevalences,
+    prevalence_preds = q67_sex, 
+    pred_age = '7.0',
+    pred_sex = "2.0",
+    pred_race = "4.0",
+    pred_model = 'RF',
+    pred_col = "Sex")$summary_stats
+)
+vis_dt_rf_q67=q67_state_preds
+vis_dt_rf_q67_summmary_stats=q67_all_model_summaries
+
+vis_dt_rf_q67_summmary_stats[, `:=`(
+  label = paste0("ICC: ", oob_icc, " (p-val: ", oob_icc_pval,"; coverage: ", round(oob_coverage,2), ")"),
+  x = vis_dt_rf_q67[,min(real_prev)],
+  y = vis_dt_rf_q67[,max(norm_oob_pe)]
+  )]
+
+vis_dt_rf_q67[, pred_sex := factor(pred_sex, levels = c('1.0','2.0'), labels = c("Female","Male"))]
+vis_dt_rf_q67[, pred_race := factor(pred_race, levels = c('1.0','2.0','3.0','4.0'), labels = c("Non-Hispanic White","Non-Hispanic Black","Hispanic","Other"))]
+vis_dt_rf_q67[, pred_age := factor(pred_age, levels = c('3.0','4.0','5.0','6.0','7.0'), labels = c("14yo","15yo","16yo","17yo","18+yo"))]
+
+vis_dt_rf_q67_summmary_stats[, pred_sex := factor(pred_sex, levels = c('1.0','2.0'), labels = c("Female","Male"))]
+vis_dt_rf_q67_summmary_stats[, pred_race := factor(pred_race, levels = c('1.0','2.0','3.0','4.0'), labels = c("Non-Hispanic White","Non-Hispanic Black","Hispanic","Other"))]
+vis_dt_rf_q67_summmary_stats[, pred_age := factor(pred_age, levels = c('3.0','4.0','5.0','6.0','7.0'), labels = c("14yo","15yo","16yo","17yo","18+yo"))]
+
+vis_dt_rf_q67 <- vis_dt_rf_q67 %>%
+  filter(State %in% targets)
+    
+gp <- ggplot(vis_dt_rf_q67[real_prev == 0,], aes(x=State, y=norm_oob_pe, color=pred_sex)) + 
+  geom_point(position = position_dodge(width = 0.5), size=4) + 
+  geom_errorbar(aes(ymin=max(0,norm_oob_lb), ymax=norm_oob_ub),width=.2, position = position_dodge(width = 0.5)) + 
+  facet_wrap(~pred_race+pred_age, ncol=5) + 
+  theme_bw() +    
+  ggtitle("Comparison of the percentage of LGB-identity for each LGB-N State, stratified by Sex, Race and Age") +
+  xlab("State") +
+  ylab("Estimated Percentage") +
+  geom_label(aes(label=State, fill=pred_sex),colour='white',size=6) +
+  theme(strip.text=element_text(size=25),
+        plot.title=element_text(hjust=0, size=32),
+        axis.text.x=element_blank(),
+        axis.text.y=element_text(size=30),
+        axis.title=element_text(size=32),
+        legend.text=element_text(size=20),
+        legend.title=element_blank(),
+        legend.position='inside',
+        legend.position.inside = c(0.94, 0.97),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank()) +
+    guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors_CI_Scaled/sex_race_age.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+
+vis_dt_rf_q67[norm_oob_lb < 0, norm_oob_lb:=0]
+
+gp <- ggplot(vis_dt_rf_q67[real_prev == 0 & pred_sex == "Female",], aes(x=State, y=norm_oob_pe, color=pred_sex)) + 
+  #geom_point(size=4) + 
+  geom_errorbar(aes(ymin=norm_oob_lb, ymax=norm_oob_ub),width=.4) + 
+  facet_wrap(~pred_race+pred_age, ncol=5) + 
+  theme_bw() +    
+  ggtitle("Comparison of the percentage of LGB-identity for Females in each LGB-N State, stratified by Race and Age") +
+  xlab("State") +
+  ylab("Estimated Percentage") +
+  geom_label(aes(label=State, fill=pred_sex),colour='white',size=6) +
+  theme(strip.text=element_text(size=25),
+        plot.title=element_text(hjust=0, size=32),
+        axis.text.x=element_blank(),
+        axis.text.y=element_text(size=30),
+        axis.title=element_text(size=32),
+        legend.text=element_text(size=20),
+        legend.title=element_blank(),
+        legend.position='inside',
+        legend.position.inside = c(0.94, 0.97),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank()) +
+    guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors_CI_Scaled/Fsex_race_age.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+
+gp <- ggplot(vis_dt_rf_q67[real_prev == 0 & pred_sex == "Male",], aes(x=State, y=norm_oob_pe, color="#00BFC4")) + 
+  #geom_point(size=4) + 
+  geom_errorbar(aes(ymin=norm_oob_lb, ymax=norm_oob_ub),width=.4, color = "#00BFC4") + 
+  facet_wrap(~pred_race+pred_age, ncol=5) + 
+  theme_bw() +    
+  ggtitle("Comparison of the percentage of LGB-identity for Males in each LGB-N State, stratified by Race and Age") +
+  xlab("State") +
+  ylab("Estimated Percentage") +
+  geom_label(aes(label=State, fill="#00BFC4"),colour='white',size=6, fill = "#00BFC4") +
+  theme(strip.text=element_text(size=25),
+        plot.title=element_text(hjust=0, size=32),
+        axis.text.x=element_blank(),
+        axis.text.y=element_text(size=30),
+        axis.title=element_text(size=32),
+        legend.text=element_text(size=20),
+        legend.title=element_blank(),
+        legend.position='inside',
+        legend.position.inside = c(0.94, 0.97),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank()) +
+    guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors_CI_Scaled/Msex_race_age.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+
+
+vis_master <- vis_dt_rf_q67
+
+vis_dt_rf_q67 <- vis_master %>%
+  filter(pred_age == '14yo')
+    
+gp <- ggplot(vis_dt_rf_q67[real_prev == 0,], aes(x=State, y=norm_oob_pe, color=pred_sex)) + 
+  geom_point(position = position_dodge(width = 0.5), size=4) + 
+  geom_errorbar(aes(ymin=norm_oob_lb, ymax=norm_oob_ub),width=.2, position = position_dodge(width = 0.5)) + 
+  facet_wrap(~pred_race, ncol=2) + 
+  theme_bw() +    
+  ggtitle("Comparison of the S-LGB Percentage of 14yo for each Target State, stratified by Sex, and Race") +
+  xlab("State") +
+  ylab("Estimated Percentage") +
+  theme(strip.text=element_text(size=15)) +
+  theme(plot.title=element_text(hjust=0, size=18)) +
+  theme(axis.text=element_text(size=15),
+        axis.title=element_text(size=15)) +
+  guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors_CI_Scaled/sex_race_age14.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+
+vis_dt_rf_q67 <- vis_master %>%
+  filter(pred_age == '15yo')
+    
+gp <- ggplot(vis_dt_rf_q67[real_prev == 0,], aes(x=State, y=norm_oob_pe, color=pred_sex)) + 
+  geom_point(position = position_dodge(width = 0.5), size=4) + 
+  geom_errorbar(aes(ymin=norm_oob_lb, ymax=norm_oob_ub),width=.2, position = position_dodge(width = 0.5)) + 
+  facet_wrap(~pred_race, ncol=2) + 
+  theme_bw() +    
+  ggtitle("Comparison of the S-LGB Percentage of 15yo for each Target State, stratified by Sex, and Race") +
+  xlab("State") +
+  ylab("Estimated Percentage") +
+  theme(strip.text=element_text(size=15)) +
+  theme(plot.title=element_text(hjust=0, size=18)) +
+  theme(axis.text=element_text(size=15),
+        axis.title=element_text(size=15)) +
+  guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors_CI_Scaled/sex_race_age15.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+
+vis_dt_rf_q67 <- vis_master %>%
+  filter(pred_age == '16yo')
+    
+gp <- ggplot(vis_dt_rf_q67[real_prev == 0,], aes(x=State, y=norm_oob_pe, color=pred_sex)) + 
+  geom_point(position = position_dodge(width = 0.5), size=4) + 
+  geom_errorbar(aes(ymin=norm_oob_lb, ymax=norm_oob_ub),width=.2, position = position_dodge(width = 0.5)) + 
+  facet_wrap(~pred_race, ncol=2) + 
+  theme_bw() +    
+  ggtitle("Comparison of the S-LGB Percentage of 16yo for each Target State, stratified by Sex, and Race") +
+  xlab("State") +
+  ylab("Estimated Percentage") +
+  theme(strip.text=element_text(size=15)) +
+  theme(plot.title=element_text(hjust=0, size=18)) +
+  theme(strip.text=element_text(size=18),
+        plot.title=element_text(hjust=0, size=45),
+        axis.text.x=element_blank(),
+        axis.text.y=element_text(size=32),
+        axis.title=element_text(size=42),
+        legend.text=element_text(size=42),
+        legend.title=element_blank(),
+        legend.position='inside',
+        legend.position.inside = c(0.9, 0.9),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank()) +
+        guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors_CI_Scaled/sex_race_age16.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+
+vis_dt_rf_q67 <- vis_master %>%
+  filter(pred_age == '17yo')
+    
+gp <- ggplot(vis_dt_rf_q67[real_prev == 0,], aes(x=State, y=norm_oob_pe, color=pred_sex)) + 
+  geom_point(position = position_dodge(width = 0.5), size=4) + 
+  geom_errorbar(aes(ymin=norm_oob_lb, ymax=norm_oob_ub),width=.2, position = position_dodge(width = 0.5)) + 
+  facet_wrap(~pred_race, ncol=2) + 
+  theme_bw() +    
+  ggtitle("Comparison of the S-LGB Percentage of 17yo for each Target State, stratified by Sex, and Race") +
+  xlab("State") +
+  ylab("Estimated Percentage") +
+  theme(strip.text=element_text(size=15)) +
+  theme(plot.title=element_text(hjust=0, size=18)) +
+  theme(axis.text=element_text(size=15),
+        axis.title=element_text(size=15)) +
+  guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors_CI_Scaled/sex_race_age17.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+
+vis_dt_rf_q67 <- vis_master %>%
+  filter(pred_age == '18+yo')
+    
+gp <- ggplot(vis_dt_rf_q67[real_prev == 0,], aes(x=State, y=norm_oob_pe, color=pred_sex)) + 
+  geom_point(position = position_dodge(width = 0.5), size=4) + 
+  geom_errorbar(aes(ymin=norm_oob_lb, ymax=norm_oob_ub),width=.2, position = position_dodge(width = 0.5)) + 
+  facet_wrap(~pred_race, ncol=2) + 
+  theme_bw() +    
+  ggtitle("Comparison of the S-LGB Percentage of 18+yo for each Target State, stratified by Sex, and Race") +
+  xlab("State") +
+  ylab("Estimated Percentage") +
+  theme(strip.text=element_text(size=15)) +
+  theme(plot.title=element_text(hjust=0, size=18)) +
+  theme(axis.text=element_text(size=15),
+        axis.title=element_text(size=15)) +
+  guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/Target_Errors_CI_Scaled/sex_race_age18.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+
+```

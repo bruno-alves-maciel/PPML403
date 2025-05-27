@@ -173,7 +173,7 @@ def create_estimates():
             dl.loc[(dl['sex']==x)&(dl['sitecode']==state),'Sex'] = clf.predict_proba(X_o[dt_o.values == state])[:,1]
     dl.to_csv(ROOT_DIR+r'Output/target_estimates_2024_08_05_simple.csv')
 
-create_estimates()
+#create_estimates()
 
 #Returns number of weighted individuals in sample nationally and the state median
 def group_demography(dl:pd.DataFrame(), categories:list = [], option:str = 'median'):

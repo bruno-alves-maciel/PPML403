@@ -67,7 +67,7 @@ get_eval_stats = function(true_prevalences, prevalence_preds, pred_sex, pred_rac
     race4 == pred_race &
     age == pred_age & W.T > 0], by = c('sitecode'))
 
-  # Predicted Proportion of LGB (%)s using empirical out-of-bag T distribtion
+  # Predicted Percentage of LGB (%)s using empirical out-of-bag T distribtion
   pred_prev_by_state = rbindlist(lapply(pred_prev_by_state[, unique(sitecode)], function(s) {
 
     oob_mean_bias = pred_prev_by_state[sitecode != s & W.T > 0, mean(W.T - pred_prev)]
@@ -121,7 +121,7 @@ get_eval_stats = function(true_prevalences, prevalence_preds, pred_sex, pred_rac
 ####SEX
 #Sex Model - General
 ```
-theme_scale_all <- function(base_size = 12, scale_factor = 1.5) {
+theme_scale_all <- function(base_size = 10, scale_factor = 1.25) {
   theme_gray(base_size = base_size * scale_factor) + 
     theme(
       line = element_line(size = rel(scale_factor)), 
@@ -185,14 +185,14 @@ gp <- ggplot(vis_dt_rf_q67[real_prev > 0,], aes(x=real_prev*100, ymin=norm_oob_l
   facet_wrap(~pred_model, ncol=2) + 
   theme_bw() +    
   geom_label(data=vis_dt_rf_q67_summmary_stats, aes(label=label, x=x, y=y, fill=oob_icc), 
-             vjust=0, hjust=0, inherit.aes=FALSE, color = 'white', size=15) +
+             vjust=0, hjust=0, inherit.aes=FALSE, color = 'white', size=10) +
   #geom_abline(intercept = sad$coefficients[1,1], slope = sad$coefficients[2,1], linetype="dashed", color='red')+
   ##geom_smooth(method = "lm", se = FALSE, linetype = "dashed", ymin=0, fullrange=TRUE, n=2) +
   scale_x_continuous(expand = c(0,0), limits=c(0, 25)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
   scale_y_continuous(expand = c(0,0), limits=c(0, 25)) +   #expand = c(num1,num2) => line of best fit stops being drawn at y = 25 + (25 - 7)*num1  + num2 = 25 + (25 - 7)*0 + 0 = 25
-  ggtitle("Comparison of the ICC from Estimation Approaches of the S-LGB Proportion") +
-  xlab("Observed Proportion of LGB  (%)") +
-  ylab("Predicted Proportion of LGB (%)") +
+  ggtitle("Comparison of the ICC from Estimation Approaches of the S-LGB Percentage") +
+  xlab("Observed Percentage of LGB  (%)") +
+  ylab("Predicted Percentage of LGB (%)") +
   theme(strip.text=element_text(size=42),
         plot.title=element_text(hjust=0, size=50),
         axis.text.x=element_blank(),
@@ -308,7 +308,7 @@ vis_dt_rf_q67_summmary_stats[, `:=`(
   y = vis_dt_rf_q67[,max(norm_oob_pe)]
   )]
 
-vis_dt_rf_q67[, pred_model := factor(pred_model, levels = c('Naive','RF'), labels = c("Naive","RF"))]
+vis_dt_rf_q67[, pred_model := factor(pred_model, levels = c('Naive','RF'), labels = c("LR","RF"))]
 
 vis_dt_rf_q67[, pred_sex := factor(pred_sex, levels = c('1.0','2.0'), labels = c("Female","Male"))]
 
@@ -319,26 +319,26 @@ gp <- ggplot(vis_dt_rf_q67[real_prev > 0,], aes(x=real_prev*100, ymin=norm_oob_l
   facet_wrap(~pred_model+pred_sex, ncol=2) + 
   theme_bw() +    
   geom_label(data=vis_dt_rf_q67_summmary_stats, aes(label=label, x=x, y=y, fill=oob_icc), 
-             vjust=0, hjust=0, inherit.aes=FALSE, color = 'white', size=15) +
+             vjust=0, hjust=0, inherit.aes=FALSE, color = 'white', size=10) +
   #geom_abline(intercept = sad$coefficients[1,1], slope = sad$coefficients[2,1], linetype="dashed", color='red')+
   #geom_smooth(method = "lm", se = FALSE, linetype = "dashed", ymin=0, fullrange=TRUE, n=2) +
   scale_x_continuous(expand = c(0,0), limits=c(0, 30)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
   scale_y_continuous(expand = c(0,0), limits=c(0, 30)) +   #expand = c(num1,num2) => line of best fit stops being drawn at y = 25 + (25 - 7)*num1  + num2 = 25 + (25 - 7)*0 + 0 = 25
-  ggtitle("Comparison of the predicted proportion of YRBS respondents identifying as LGB, by state and sex, 2021") +
-  xlab("Observed Proportion of LGB  (%)") +
-  ylab("Predicted Proportion of LGB (%)") +
-  theme(strip.text=element_text(size=42),
-        plot.title=element_text(hjust=0, size=50),
+  ggtitle("Comparison of the predicted percentage of YRBS respondents identifying as LGB, by state \nand sex, 2021") +
+  xlab("Observed Percentage of LGB  (%)") +
+  ylab("Predicted Percentage of LGB (%)") +
+  theme(strip.text=element_text(size=38),
+        plot.title=element_text(hjust=0, size=40),
         axis.text.x=element_blank(),
         axis.text.y=element_text(size=32),
-        axis.title=element_text(size=42),
+        axis.title=element_text(size=40),
         legend.text=element_blank(),
         legend.title=element_blank(),
         legend.position = 'none',
         panel.grid.major = element_blank(),
         panel.grid.minor = element_blank()) +
   guides(fill='none')
-ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_Tuned/sex.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_Tuned_Supplement/sex.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
 
 ```
 #Sex Model - Race Aggregated
@@ -481,12 +481,14 @@ vis_dt_rf_q67=q67_state_preds
 vis_dt_rf_q67_summmary_stats=q67_all_model_summaries
 
 vis_dt_rf_q67_summmary_stats[, `:=`(
-  label = paste0("ICC: ", oob_icc, " (p-val: ", oob_icc_pval,"; coverage: ", round(oob_coverage,2), ")"),
+  label = paste0("ICC: ", oob_icc, " (p-val: ", oob_icc_pval,"; \ncoverage: ", round(oob_coverage,2), ")"),
   x = vis_dt_rf_q67[,min(real_prev)],
   y = vis_dt_rf_q67[,max(norm_oob_pe)]
   )]
 
-vis_dt_rf_q67[, pred_model := factor(pred_model, levels = c('Naive','RF'), labels = c("Naive","RF"))]
+vis_dt_rf_q67[, pred_model := factor(pred_model, levels = c('Naive','RF'), labels = c("LR","RF"))]
+vis_dt_rf_q67_summmary_stats[, pred_model := factor(pred_model, levels = c('Naive','RF'), labels = c("LR","RF"))]
+
 
 vis_dt_rf_q67[, pred_race := factor(pred_race, levels = c('1.0','2.0','3.0','4.0'), labels = c("Non-Hispanic White","Non-Hispanic Black","Hispanic","Other"))]
 
@@ -497,26 +499,26 @@ gp <- ggplot(vis_dt_rf_q67[real_prev > 0,], aes(x=real_prev*100, ymin=norm_oob_l
   facet_wrap(~pred_model+pred_race, ncol=4) + 
   theme_bw() +    
   geom_label(data=vis_dt_rf_q67_summmary_stats, aes(label=label, x=x, y=y, fill=oob_icc), 
-             vjust=0, hjust=0, inherit.aes=FALSE, color = 'white', size=15) +
+             vjust=0, hjust=0, inherit.aes=FALSE, color = 'white', size=10) +
   #geom_abline(intercept = sad$coefficients[1,1], slope = sad$coefficients[2,1], linetype="dashed", color='red')+
   #geom_smooth(method = "lm", se = FALSE, linetype = "dashed", ymin=0, fullrange=TRUE, n=2) +
   scale_x_continuous(expand = c(0,0), limits=c(0, 30)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
   scale_y_continuous(expand = c(0,0), limits=c(0, 30)) +   #expand = c(num1,num2) => line of best fit stops being drawn at y = 25 + (25 - 7)*num1  + num2 = 25 + (25 - 7)*0 + 0 = 25
-  ggtitle("Comparison of the predicted proportion of YRBS respondents identifying as LGB, by state and race, 2021") +
-  xlab("Observed Proportion of LGB  (%)") +
-  ylab("Predicted Proportion of LGB (%)") +
-  theme(strip.text=element_text(size=42),
-        plot.title=element_text(hjust=0, size=50),
+  ggtitle("Comparison of the predicted percentage of YRBS respondents identifying as LGB, by state \nand race, 2021") +
+  xlab("Observed Percentage of LGB  (%)") +
+  ylab("Predicted Percentage of LGB (%)") +
+  theme(strip.text=element_text(size=38),
+        plot.title=element_text(hjust=0, size=40),
         axis.text.x=element_blank(),
         axis.text.y=element_text(size=32),
-        axis.title=element_text(size=42),
+        axis.title=element_text(size=40),
         legend.text=element_blank(),
         legend.title=element_blank(),
         legend.position = 'none',
         panel.grid.major = element_blank(),
         panel.grid.minor = element_blank()) +
   guides(fill='none')
-ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_Tuned/race.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_Tuned_Supplement/race.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
 ```
 #Sex Model - Age Aggregated
 ```
@@ -690,12 +692,13 @@ vis_dt_rf_q67=q67_state_preds
 vis_dt_rf_q67_summmary_stats=q67_all_model_summaries
 
 vis_dt_rf_q67_summmary_stats[, `:=`(
-  label = paste0("ICC: ", oob_icc, " (p-val: ", oob_icc_pval,"; coverage: ", round(oob_coverage,2), ")"),
+  label = paste0("ICC: ", oob_icc, " (p-val: ", oob_icc_pval,"; \ncoverage: ", round(oob_coverage,2), ")"),
   x = vis_dt_rf_q67[,min(real_prev)],
   y = vis_dt_rf_q67[,max(norm_oob_pe)]
   )]
 
-vis_dt_rf_q67[, pred_model := factor(pred_model, levels = c('Naive','RF'), labels = c("Naive","RF"))]
+vis_dt_rf_q67[, pred_model := factor(pred_model, levels = c('Naive','RF'), labels = c("LR","RF"))]
+vis_dt_rf_q67_summmary_stats[, pred_model := factor(pred_model, levels = c('Naive','RF'), labels = c("LR","RF"))]
 
 vis_dt_rf_q67[, pred_age := factor(pred_age, levels = c('3.0','4.0','5.0','6.0','7.0'), labels = c("14yo","15yo","16yo","17yo","18+yo"))]
 
@@ -706,26 +709,26 @@ gp <- ggplot(vis_dt_rf_q67[real_prev > 0,], aes(x=real_prev*100, ymin=norm_oob_l
   facet_wrap(~pred_model+pred_age, ncol=5) + 
   theme_bw() +    
   geom_label(data=vis_dt_rf_q67_summmary_stats, aes(label=label, x=x, y=y, fill=oob_icc), 
-             vjust=0, hjust=0, inherit.aes=FALSE, color = 'white', size=15) +
+             vjust=0, hjust=0, inherit.aes=FALSE, color = 'white', size=9) +
   #geom_abline(intercept = sad$coefficients[1,1], slope = sad$coefficients[2,1], linetype="dashed", color='red')+
   #geom_smooth(method = "lm", se = FALSE, linetype = "dashed", ymin=0, fullrange=TRUE, n=2) +
   scale_x_continuous(expand = c(0,0), limits=c(0, 30)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
   scale_y_continuous(expand = c(0,0), limits=c(0, 30)) +   #expand = c(num1,num2) => line of best fit stops being drawn at y = 25 + (25 - 7)*num1  + num2 = 25 + (25 - 7)*0 + 0 = 25
-  ggtitle("Comparison of the predicted proportion of YRBS respondents identifying as LGB, by state and age, 2021") +
-  xlab("Observed Proportion of LGB  (%)") +
-  ylab("Predicted Proportion of LGB (%)") +
-  theme(strip.text=element_text(size=42),
-        plot.title=element_text(hjust=0, size=50),
+  ggtitle("Comparison of the predicted percentage of YRBS respondents identifying as LGB, by state \nand age, 2021") +
+  xlab("Observed Percentage of LGB  (%)") +
+  ylab("Predicted Percentage of LGB (%)") +
+  theme(strip.text=element_text(size=38),
+        plot.title=element_text(hjust=0, size=40),
         axis.text.x=element_blank(),
         axis.text.y=element_text(size=32),
-        axis.title=element_text(size=42),
+        axis.title=element_text(size=40),
         legend.text=element_blank(),
         legend.title=element_blank(),
         legend.position = 'none',
         panel.grid.major = element_blank(),
         panel.grid.minor = element_blank()) +
   guides(fill='none')
-ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_Tuned/age.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_Tuned_Supplement/age.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
 ```
 #Sex Model - Sex-Race Aggregated
 ```
@@ -995,12 +998,13 @@ vis_dt_rf_q67=q67_state_preds
 vis_dt_rf_q67_summmary_stats=q67_all_model_summaries
 
 vis_dt_rf_q67_summmary_stats[, `:=`(
-  label = paste0("ICC: ", oob_icc, " (p-val: ", oob_icc_pval,"; coverage: ", round(oob_coverage,2), ")"),
+  label = paste0("ICC: ", oob_icc, " (p-val: ", oob_icc_pval,"; \ncoverage: ", round(oob_coverage,2), ")"),
   x = vis_dt_rf_q67[,min(real_prev)],
   y = vis_dt_rf_q67[,max(norm_oob_pe)]
   )]
 
-vis_dt_rf_q67[, pred_model := factor(pred_model, levels = c('Naive','RF'), labels = c("Naive","RF"))]
+vis_dt_rf_q67[, pred_model := factor(pred_model, levels = c('Naive','RF'), labels = c("LR","RF"))]
+vis_dt_rf_q67_summmary_stats[, pred_model := factor(pred_model, levels = c('Naive','RF'), labels = c("LR","RF"))]
 
 vis_dt_rf_q67[, pred_sex := factor(pred_sex, levels = c('1.0','2.0'), labels = c("Female","Male"))]
 vis_dt_rf_q67[, pred_race := factor(pred_race, levels = c('1.0','2.0','3.0','4.0'), labels = c("Non-Hispanic White","Non-Hispanic Black","Hispanic","Other"))]
@@ -1019,21 +1023,21 @@ gp <- ggplot(vis_dt_rf_q67, aes(x=real_prev*100, ymin=norm_oob_lb*100, y=norm_oo
   #geom_smooth(method = "lm", se = FALSE, linetype = "dashed", ymin=0, fullrange=TRUE, n=2) +
   scale_x_continuous(expand = c(0,0), limits=c(0, 40)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
   scale_y_continuous(expand = c(0,0), limits=c(0, 40)) +   #expand = c(num1,num2) => line of best fit stops being drawn at y = 25 + (25 - 7)*num1  + num2 = 25 + (25 - 7)*0 + 0 = 25
-  ggtitle("Comparison of the predicted proportion of YRBS respondents identifying as LGB, by state, sex, and race, 2021") +
-  xlab("Observed Proportion of LGB  (%)") +
-  ylab("Predicted Proportion of LGB (%)") +
-  theme(strip.text=element_text(size=42),
+  ggtitle("Comparison of the predicted percentage of YRBS respondents identifying as LGB, by state, \nsex, and race, 2021") +
+  xlab("Observed Percentage of LGB  (%)") +
+  ylab("Predicted Percentage of LGB (%)") +
+  theme(strip.text=element_text(size=18),
         plot.title=element_text(hjust=0, size=26),
         axis.text.x=element_blank(),
-        axis.text.y=element_text(size=18),
-        axis.title=element_text(size=22),
+        axis.text.y=element_text(size=22),
+        axis.title=element_text(size=26),
         legend.text=element_blank(),
         legend.title=element_blank(),
         legend.position = 'none',
         panel.grid.major = element_blank(),
         panel.grid.minor = element_blank()) +
   guides(fill='none')
-ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_Tuned/sex_race.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_Tuned_Supplement/sex_race.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
 
 ```
 #Sex Model - Sex-Age Aggregated
@@ -1368,7 +1372,7 @@ vis_dt_rf_q67=q67_state_preds
 vis_dt_rf_q67_summmary_stats=q67_all_model_summaries
 
 vis_dt_rf_q67_summmary_stats[, `:=`(
-  label = paste0("ICC: ", oob_icc, " (p-val: ", oob_icc_pval,"; coverage: ", round(oob_coverage,2), ")"),
+  label = paste0("ICC: ", oob_icc, " (p-val: ", oob_icc_pval,"; \ncoverage: ", round(oob_coverage,2), ")"),
   x = vis_dt_rf_q67[,min(real_prev)],
   y = vis_dt_rf_q67[,max(norm_oob_pe)]
   )]
@@ -1380,25 +1384,31 @@ vis_dt_rf_q67[, pred_age := factor(pred_age, levels = c('3.0','4.0','5.0','6.0',
 vis_dt_rf_q67_summmary_stats[, pred_sex := factor(pred_sex, levels = c('1.0','2.0'), labels = c("Female","Male"))]
 vis_dt_rf_q67_summmary_stats[, pred_age := factor(pred_age, levels = c('3.0','4.0','5.0','6.0','7.0'), labels = c("14yo","15yo","16yo","17yo","18+yo"))]
     
-gp <- ggplot(vis_dt_rf_q67, aes(x=real_prev, ymin=norm_oob_lb, y=norm_oob_pe, ymax=norm_oob_ub, label=State, color=pred_model)) + 
+gp <- ggplot(vis_dt_rf_q67, aes(x=real_prev*100, ymin=norm_oob_lb*100, y=norm_oob_pe*100, ymax=norm_oob_ub*100, label=State, color=pred_model)) + 
   geom_pointrange(size=1.5) + geom_abline(intercept=0, slope=1, linetype = "dashed", linewidth=1.5) + 
   facet_wrap(~pred_model+pred_sex+pred_age, ncol=5) + 
   theme_bw() +    
-  geom_label(data=vis_dt_rf_q67_summmary_stats, aes(label=label, x=x, y=y, fill=oob_icc), 
-             vjust=0, hjust=0, inherit.aes=FALSE, color = 'white', size=15) +
+  #geom_label(data=vis_dt_rf_q67_summmary_stats, aes(label=label, x=x, y=y, fill=oob_icc), 
+  #           vjust=0, hjust=0, inherit.aes=FALSE, color = 'white', size=15) +
+  #geom_abline(intercept = sad$coefficients[1,1], slope = sad$coefficients[2,1], linetype="dashed", color='red')+
   #geom_smooth(method = "lm", se = FALSE, linetype = "dashed", ymin=0, fullrange=TRUE, n=2) +
-  scale_x_continuous(expand = c(0,0), limits=c(0, .45)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
-  scale_y_continuous(expand = c(0,0), limits=c(0, .45)) +
-  #scale_color_manual(values = icc_colors, guide = guide_legend(title = "ICC")) +
-  ggtitle("Comparison of the ICC from Estimates of the Proportion of LGB-identity for each State Segregated by Age") +
-  xlab("Observed Proportion of LGB  (%)") +
-  ylab("Predicted Proportion of LGB (%)") +
-  theme(strip.text=element_text(size=15)) +
-  theme(plot.title=element_text(hjust=0, size=18)) +
-  theme(axis.text=element_text(size=15),
-        axis.title=element_text(size=15)) +
+  scale_x_continuous(expand = c(0,0), limits=c(0, 40)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
+  scale_y_continuous(expand = c(0,0), limits=c(0, 40)) +   #expand = c(num1,num2) => line of best fit stops being drawn at y = 25 + (25 - 7)*num1  + num2 = 25 + (25 - 7)*0 + 0 = 25
+  ggtitle("Comparison of the predicted percentage of YRBS respondents identifying as LGB, by state, \nsex, and age, 2021") +
+  xlab("Observed Percentage of LGB  (%)") +
+  ylab("Predicted Percentage of LGB (%)") +
+  theme(strip.text=element_text(size=18),
+        plot.title=element_text(hjust=0, size=26),
+        axis.text.x=element_blank(),
+        axis.text.y=element_text(size=22),
+        axis.title=element_text(size=26),
+        legend.text=element_blank(),
+        legend.title=element_blank(),
+        legend.position = 'none',
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank()) +
   guides(fill='none')
-ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_R_Sex/sexRF-sex-age.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_Tuned_Supplement/sex_age.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
 
 ```
 #Sex Model - Sex-Race-Age Aggregated
@@ -1446,12 +1456,12 @@ q67_state_preds = rbind(
     pred_col = "General")$state_predictions,
   get_eval_stats(
     true_prevalences = q67_true_prevalences,
-    prevalence_preds = q67_prevalence_preds, 
+    prevalence_preds = q67_sex, 
     pred_sex = "1.0",
     pred_age = "3.0",
     pred_race = "1.0",
     pred_model = 'RF',
-    pred_col = "General")$state_predictions,
+    pred_col = "Sex")$state_predictions,
   get_eval_stats(
     true_prevalences = q67_true_prevalences,
     prevalence_preds = q67_sex, 
@@ -2026,7 +2036,7 @@ q67_state_preds = rbind(
     pred_age = "5.0",
     pred_race = "4.0",
     pred_model = 'RF',
-    pred_col = "General")$state_predictions,
+    pred_col = "Sex")$state_predictions,
   get_eval_stats(
     true_prevalences = q67_true_prevalences,
     prevalence_preds = q67_sex, 
@@ -2034,7 +2044,7 @@ q67_state_preds = rbind(
     pred_sex = "2.0",
     pred_race = "4.0",
     pred_model = 'RF',
-    pred_col = "General")$state_predictions,
+    pred_col = "Sex")$state_predictions,
   get_eval_stats(
     true_prevalences = q67_true_prevalences,
     prevalence_preds = q67_sex, 
@@ -2042,10 +2052,9 @@ q67_state_preds = rbind(
     pred_sex = "2.0",
     pred_race = "4.0",
     pred_model = 'RF',
-    pred_col = "General")$state_predictions
+    pred_col = "Sex")$state_predictions
 )
-
-
+#Summary ---
 q67_all_model_summaries = rbind(
   get_eval_stats(
     true_prevalences = q67_true_prevalences,
@@ -2089,12 +2098,12 @@ q67_all_model_summaries = rbind(
     pred_col = "General")$summary_stats,
   get_eval_stats(
     true_prevalences = q67_true_prevalences,
-    prevalence_preds = q67_prevalence_preds, 
+    prevalence_preds = q67_sex, 
     pred_sex = "1.0",
     pred_age = "3.0",
     pred_race = "1.0",
     pred_model = 'RF',
-    pred_col = "General")$summary_stats,
+    pred_col = "Sex")$summary_stats,
   get_eval_stats(
     true_prevalences = q67_true_prevalences,
     prevalence_preds = q67_prevalence_preds, 
@@ -2110,7 +2119,7 @@ q67_all_model_summaries = rbind(
     pred_age = "5.0",
     pred_race = "1.0",
     pred_model = 'RF',
-    pred_col = "General")$summary_stats,
+    pred_col = "Sex")$summary_stats,
   get_eval_stats(
     true_prevalences = q67_true_prevalences,
     prevalence_preds = q67_prevalence_preds, 
@@ -2118,7 +2127,7 @@ q67_all_model_summaries = rbind(
     pred_sex = "1.0",
     pred_race = "1.0",
     pred_model = 'RF',
-    pred_col = "General")$summary_stats,
+    pred_col = "Sex")$summary_stats,
   get_eval_stats(
     true_prevalences = q67_true_prevalences,
     prevalence_preds = q67_prevalence_preds, 
@@ -2654,7 +2663,7 @@ q67_all_model_summaries = rbind(
     pred_age = "3.0",
     pred_race = "4.0",
     pred_model = 'RF',
-    pred_col = "General")$summary_stats,
+    pred_col = "Sex")$summary_stats,
   get_eval_stats(
     true_prevalences = q67_true_prevalences,
     prevalence_preds = q67_prevalence_preds, 
@@ -2662,7 +2671,7 @@ q67_all_model_summaries = rbind(
     pred_sex = "2.0",
     pred_race = "4.0",
     pred_model = 'RF',
-    pred_col = "General")$summary_stats,
+    pred_col = "Sex")$summary_stats,
   get_eval_stats(
     true_prevalences = q67_true_prevalences,
     prevalence_preds = q67_prevalence_preds, 
@@ -2670,7 +2679,7 @@ q67_all_model_summaries = rbind(
     pred_age = "5.0",
     pred_race = "4.0",
     pred_model = 'RF',
-    pred_col = "General")$summary_stats,
+    pred_col = "Sex")$summary_stats,
   get_eval_stats(
     true_prevalences = q67_true_prevalences,
     prevalence_preds = q67_prevalence_preds, 
@@ -2678,7 +2687,7 @@ q67_all_model_summaries = rbind(
     pred_sex = "2.0",
     pred_race = "4.0",
     pred_model = 'RF',
-    pred_col = "General")$summary_stats,
+    pred_col = "Sex")$summary_stats,
   get_eval_stats(
     true_prevalences = q67_true_prevalences,
     prevalence_preds = q67_prevalence_preds, 
@@ -2686,9 +2695,11 @@ q67_all_model_summaries = rbind(
     pred_sex = "2.0",
     pred_race = "4.0",
     pred_model = 'RF',
-    pred_col = "General")$summary_stats
+    pred_col = "Sex")$summary_stats
 )
 ```
+
+#Running
 ```
 vis_dt_rf_q67=q67_state_preds
 vis_dt_rf_q67_summmary_stats=q67_all_model_summaries
@@ -2699,7 +2710,8 @@ vis_dt_rf_q67_summmary_stats[, `:=`(
   y = vis_dt_rf_q67[,max(norm_oob_pe)]
   )]
 
-vis_dt_rf_q67[, pred_model := factor(pred_model, levels = c('Naive','RF'), labels = c("Naive","RF"))]
+vis_dt_rf_q67[, pred_model := factor(pred_model, levels = c('Naive','RF'), labels = c("LR","RF"))]
+vis_dt_rf_q67_summmary_stats[, pred_model := factor(pred_model, levels = c('Naive','RF'), labels = c("LR","RF"))]
 vis_dt_rf_q67[, pred_sex := factor(pred_sex, levels = c('1.0','2.0'), labels = c("Female","Male"))]
 vis_dt_rf_q67[, pred_race := factor(pred_race, levels = c('1.0','2.0','3.0','4.0'), labels = c("Non-Hispanic White","Non-Hispanic Black","Hispanic","Other"))]
 vis_dt_rf_q67[, pred_age := factor(pred_age, levels = c('3.0','4.0','5.0','6.0','7.0'), labels = c("14yo","15yo","16yo","17yo","18+yo"))]
@@ -2707,6 +2719,111 @@ vis_dt_rf_q67[, pred_age := factor(pred_age, levels = c('3.0','4.0','5.0','6.0',
 vis_dt_rf_q67_summmary_stats[, pred_sex := factor(pred_sex, levels = c('1.0','2.0'), labels = c("Female","Male"))]
 vis_dt_rf_q67_summmary_stats[, pred_race := factor(pred_race, levels = c('1.0','2.0','3.0','4.0'), labels = c("Non-Hispanic White","Non-Hispanic Black","Hispanic","Other"))]
 vis_dt_rf_q67_summmary_stats[, pred_age := factor(pred_age, levels = c('3.0','4.0','5.0','6.0','7.0'), labels = c("14yo","15yo","16yo","17yo","18+yo"))]
+
+gp <- ggplot(vis_dt_rf_q67[pred_model=="LR" & pred_sex=="Female"], aes(x=real_prev*100, ymin=norm_oob_lb*100, y=norm_oob_pe*100, ymax=norm_oob_ub*100, label=State, color=pred_model)) + 
+  geom_pointrange(size=1.5) + geom_abline(intercept=0, slope=1, linetype = "dashed", linewidth=1.5) + 
+  facet_wrap(~pred_race+pred_age, ncol=5) + 
+  theme_bw() +    
+  #geom_label(data=vis_dt_rf_q67_summmary_stats, aes(label=label, x=x, y=y, fill=oob_icc), 
+  #           vjust=0, hjust=0, inherit.aes=FALSE, color = 'white', size=15) +
+  #geom_abline(intercept = sad$coefficients[1,1], slope = sad$coefficients[2,1], linetype="dashed", color='red')+
+  #geom_smooth(method = "lm", se = FALSE, linetype = "dashed", ymin=0, fullrange=TRUE, n=2) +
+  scale_x_continuous(expand = c(0,0), limits=c(0, 50)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
+  scale_y_continuous(expand = c(0,0), limits=c(0, 40)) +   #expand = c(num1,num2) => line of best fit stops being drawn at y = 25 + (25 - 7)*num1  + num2 = 25 + (25 - 7)*0 + 0 = 25
+  ggtitle("Comparison of the LR-predicted percentage of female YRBS respondents identifying as LGB, \nby state, sex, race, and age, 2021") +
+  xlab("Observed Percentage of LGB  (%)") +
+  ylab("Predicted Percentage of LGB (%)") +
+  theme(strip.text=element_text(size=18),
+        plot.title=element_text(hjust=0, size=26),
+        axis.text.x=element_blank(),
+        axis.text.y=element_text(size=22),
+        axis.title=element_text(size=26),
+        legend.text=element_blank(),
+        legend.title=element_blank(),
+        legend.position = 'none',
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank()) +
+  guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_Tuned_Supplement/sexF_race_age_naive.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+
+gp <- ggplot(vis_dt_rf_q67[pred_model=="RF" & pred_sex=="Female"], aes(x=real_prev*100, ymin=norm_oob_lb*100, y=norm_oob_pe*100, ymax=norm_oob_ub*100, label=State, color='blue')) + 
+  geom_pointrange(size=1.5, color = "#00BFC4") + geom_abline(intercept=0, slope=1, linetype = "dashed", linewidth=1.5) + 
+  facet_wrap(~pred_race+pred_age, ncol=5) + 
+  theme_bw() +    
+  #geom_label(data=vis_dt_rf_q67_summmary_stats, aes(label=label, x=x, y=y, fill=oob_icc), 
+  #           vjust=0, hjust=0, inherit.aes=FALSE, color = 'white', size=15) +
+  #geom_abline(intercept = sad$coefficients[1,1], slope = sad$coefficients[2,1], linetype="dashed", color='red')+
+  #geom_smooth(method = "lm", se = FALSE, linetype = "dashed", ymin=0, fullrange=TRUE, n=2) +
+  scale_x_continuous(expand = c(0,0), limits=c(0, 50)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
+  scale_y_continuous(expand = c(0,0), limits=c(0, 40)) +   #expand = c(num1,num2) => line of best fit stops being drawn at y = 25 + (25 - 7)*num1  + num2 = 25 + (25 - 7)*0 + 0 = 25
+  ggtitle("Comparison of the RF-predicted percentage of female YRBS respondents identifying as LGB, \nby state, sex, race, and age, 2021") +
+  xlab("Observed Percentage of LGB  (%)") +
+  ylab("Predicted Percentage of LGB (%)") +
+  theme(strip.text=element_text(size=18),
+        plot.title=element_text(hjust=0, size=26),
+        axis.text.x=element_blank(),
+        axis.text.y=element_text(size=22),
+        axis.title=element_text(size=26),
+        legend.text=element_blank(),
+        legend.title=element_blank(),
+        legend.position = 'none',
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank()) +
+  guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_Tuned_Supplement/sexF_race_age_RF.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+
+gp <- ggplot(vis_dt_rf_q67[pred_model=="Naive" & pred_sex=="Male"], aes(x=real_prev*100, ymin=norm_oob_lb*100, y=norm_oob_pe*100, ymax=norm_oob_ub*100, label=State, color=pred_model)) + 
+  geom_pointrange(size=1.5) + geom_abline(intercept=0, slope=1, linetype = "dashed", linewidth=1.5) + 
+  facet_wrap(~pred_race+pred_age, ncol=5) + 
+  theme_bw() +    
+  #geom_label(data=vis_dt_rf_q67_summmary_stats, aes(label=label, x=x, y=y, fill=oob_icc), 
+  #           vjust=0, hjust=0, inherit.aes=FALSE, color = 'white', size=15) +
+  #geom_abline(intercept = sad$coefficients[1,1], slope = sad$coefficients[2,1], linetype="dashed", color='red')+
+  #geom_smooth(method = "lm", se = FALSE, linetype = "dashed", ymin=0, fullrange=TRUE, n=2) +
+  scale_x_continuous(expand = c(0,0), limits=c(0, 50)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
+  scale_y_continuous(expand = c(0,0), limits=c(0, 40)) +   #expand = c(num1,num2) => line of best fit stops being drawn at y = 25 + (25 - 7)*num1  + num2 = 25 + (25 - 7)*0 + 0 = 25
+  ggtitle("Comparison of the LR-predicted percentage of male YRBS respondents identifying as LGB, \nby state, sex, race, and age, 2021") +
+  xlab("Observed Percentage of LGB  (%)") +
+  ylab("Predicted Percentage of LGB (%)") +
+  theme(strip.text=element_text(size=18),
+        plot.title=element_text(hjust=0, size=26),
+        axis.text.x=element_blank(),
+        axis.text.y=element_text(size=22),
+        axis.title=element_text(size=26),
+        legend.text=element_blank(),
+        legend.title=element_blank(),
+        legend.position = 'none',
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank()) +
+  guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_Tuned_Supplement/sexM_race_age_naive.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+
+gp <- ggplot(vis_dt_rf_q67[pred_model=="RF" & pred_sex=="Male"], aes(x=real_prev*100, ymin=norm_oob_lb*100, y=norm_oob_pe*100, ymax=norm_oob_ub*100, label=State, color=pred_model)) + 
+  geom_pointrange(size=1.5, color = "#00BFC4") + geom_abline(intercept=0, slope=1, linetype = "dashed", linewidth=1.5) + 
+  facet_wrap(~pred_race+pred_age, ncol=5) + 
+  theme_bw() +    
+  #geom_label(data=vis_dt_rf_q67_summmary_stats, aes(label=label, x=x, y=y, fill=oob_icc), 
+  #           vjust=0, hjust=0, inherit.aes=FALSE, color = 'white', size=15) +
+  #geom_abline(intercept = sad$coefficients[1,1], slope = sad$coefficients[2,1], linetype="dashed", color='red')+
+  #geom_smooth(method = "lm", se = FALSE, linetype = "dashed", ymin=0, fullrange=TRUE, n=2) +
+  scale_x_continuous(expand = c(0,0), limits=c(0, 50)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
+  scale_y_continuous(expand = c(0,0), limits=c(0, 40)) +   #expand = c(num1,num2) => line of best fit stops being drawn at y = 25 + (25 - 7)*num1  + num2 = 25 + (25 - 7)*0 + 0 = 25
+  ggtitle("Comparison of the RF-predicted percentage of male YRBS respondents identifying as LGB, \nby state, sex, race, and age, 2021") +
+  xlab("Observed Percentage of LGB  (%)") +
+  ylab("Predicted Percentage of LGB (%)") +
+  theme(strip.text=element_text(size=18),
+        plot.title=element_text(hjust=0, size=26),
+        axis.text.x=element_blank(),
+        axis.text.y=element_text(size=22),
+        axis.title=element_text(size=26),
+        legend.text=element_blank(),
+        legend.title=element_blank(),
+        legend.position = 'none',
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank()) +
+  guides(fill='none')
+ggsave("C:/Users/ba493/OneDrive - Yale University/Documents/GitHub/PPML403/Figures/ICC_Tuned_Supplement/sexM_race_age_RF.png", plot = gp, width = 25.6, height = 13.49, units = "in", dpi = 300)
+
 
 gp <- ggplot(vis_dt_rf_q67[pred_model=="Naive" & pred_sex=="Female"], aes(x=real_prev, ymin=norm_oob_lb, y=norm_oob_pe, ymax=norm_oob_ub, label=State)) + 
   geom_pointrange(size=1.5) + geom_abline(intercept=0, slope=1, linetype = "dashed", linewidth=1.5) + 
@@ -2716,12 +2833,12 @@ gp <- ggplot(vis_dt_rf_q67[pred_model=="Naive" & pred_sex=="Female"], aes(x=real
              vjust=0, hjust=0, inherit.aes=FALSE, color = 'white', size=15) +
 
   #scale_color_manual(values = icc_colors, guide = guide_legend(title = "ICC")) +
-  ggtitle("Comparison of the ICC from Naive Estimates of the Proportion of Female LGB-identity for each State Segregated by Race and Age") +
-  xlab("Observed Proportion of LGB  (%)") +
+  ggtitle("Comparison of the ICC from Naive Estimates of the Percentage of Female LGB-identity for each State Segregated by Race and Age") +
+  xlab("Observed Percentage of LGB  (%)") +
   #geom_smooth(method = "lm", se = FALSE, linetype = "dashed", ymin=0, fullrange=TRUE, n=2) +
   scale_x_continuous(expand = c(0,0), limits=c(0, 1)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
   scale_y_continuous(expand = c(0,0), limits=c(0, 1)) +
-  ylab("Predicted Proportion of LGB (%)") +
+  ylab("Predicted Percentage of LGB (%)") +
   theme(strip.text=element_text(size=15)) +
   theme(plot.title=element_text(hjust=0, size=18)) +
   theme(axis.text=element_text(size=15),
@@ -2737,9 +2854,9 @@ gp <- ggplot(vis_dt_rf_q67[pred_race=="Non-Hispanic White" & pred_sex=="Female"]
 #             vjust=0, hjust=0, inherit.aes=FALSE, color = 'white', size=15) +
 
   #scale_color_manual(values = icc_colors, guide = guide_legend(title = "ICC")) +
-  ggtitle("Comparison of the ICC from Random Forest Estimates of the Proportion of Female LGB-identity for each State Segregated by Race and Age") +
-  xlab("Observed Proportion of LGB  (%)") +
-  ylab("Predicted Proportion of LGB (%)") +
+  ggtitle("Comparison of the ICC from Random Forest Estimates of the Percentage of Female LGB-identity for each State Segregated by Race and Age") +
+  xlab("Observed Percentage of LGB  (%)") +
+  ylab("Predicted Percentage of LGB (%)") +
   #geom_smooth(method = "lm", se = FALSE, linetype = "dashed", ymin=0, fullrange=TRUE, n=2) +
   scale_x_continuous(expand = c(0,0), limits=c(0, 1)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
   scale_y_continuous(expand = c(0,0), limits=c(0, 1)) +
@@ -2758,9 +2875,9 @@ gp <- ggplot(vis_dt_rf_q67[pred_model=="Naive" & pred_sex=="Male"], aes(x=real_p
              vjust=0, hjust=0, inherit.aes=FALSE, color = 'white', size=15) +
 
   #scale_color_manual(values = icc_colors, guide = guide_legend(title = "ICC")) +
-  ggtitle("Comparison of the ICC from Naive Estimates of the Proportion of Male LGB-identity for each State Segregated by Race and Age") +
-  xlab("Observed Proportion of LGB  (%)") +
-  ylab("Predicted Proportion of LGB (%)") +
+  ggtitle("Comparison of the ICC from Naive Estimates of the Percentage of Male LGB-identity for each State Segregated by Race and Age") +
+  xlab("Observed Percentage of LGB  (%)") +
+  ylab("Predicted Percentage of LGB (%)") +
   #geom_smooth(method = "lm", se = FALSE, linetype = "dashed", ymin=0, fullrange=TRUE, n=2) +
   scale_x_continuous(expand = c(0,0), limits=c(0, 1)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
   scale_y_continuous(expand = c(0,0), limits=c(0, 1)) +
@@ -2779,9 +2896,9 @@ gp <- ggplot(vis_dt_rf_q67[pred_model=="RF" & pred_sex=="Male"], aes(x=real_prev
              vjust=0, hjust=0, inherit.aes=FALSE, color = 'white', size=15) +
 
   #scale_color_manual(values = icc_colors, guide = guide_legend(title = "ICC")) +
-  ggtitle("Comparison of the ICC from Random Forest Estimates of the Proportion of Male LGB-identity for each State Segregated by Race and Age") +
-  xlab("Observed Proportion of LGB  (%)") +
-  ylab("Predicted Proportion of LGB (%)") +
+  ggtitle("Comparison of the ICC from Random Forest Estimates of the Percentage of Male LGB-identity for each State Segregated by Race and Age") +
+  xlab("Observed Percentage of LGB  (%)") +
+  ylab("Predicted Percentage of LGB (%)") +
   #geom_smooth(method = "lm", se = FALSE, linetype = "dashed", ymin=0, fullrange=TRUE, n=2) +
   scale_x_continuous(expand = c(0,0), limits=c(0, 1)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
   scale_y_continuous(expand = c(0,0), limits=c(0, 1)) +
@@ -2801,9 +2918,9 @@ gp <- ggplot(vis_dt_rf_q67[pred_sex=='Female' & pred_race == 'Non-Hispanic White
   #geom_smooth(method = "lm", se = FALSE, linetype = "dashed", ymin=0, fullrange=TRUE, n=2) +
   scale_x_continuous(expand = c(0,0), limits=c(0, 50)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
   scale_y_continuous(expand = c(0,0), limits=c(0, 50)) +   #expand = c(num1,num2) => line of best fit stops being drawn at y = 25 + (25 - 7)*num1  + num2 = 25 + (25 - 7)*0 + 0 = 25
-  ggtitle("Comparison of the predicted proportion of white female YRBS respondents identifying as LGB, by age, 2021") +
-  xlab("Observed Proportion of White Female LGB  (%)") +
-  ylab("Predicted Proportion of White Female LGB (%)") +
+  ggtitle("Comparison of the predicted percentage of white female YRBS respondents identifying as LGB, by age, 2021") +
+  xlab("Observed Percentage of White Female LGB  (%)") +
+  ylab("Predicted Percentage of White Female LGB (%)") +
   theme(strip.text=element_text(size=42),
         plot.title=element_text(hjust=0, size=26),
         axis.text.x=element_blank(),
@@ -2886,9 +3003,9 @@ gp <- ggplot(vis_dt_rf_q67[real_prev > 0,], aes(x=real_prev*100, ymin=norm_oob_l
   #geom_smooth(method = "lm", se = FALSE, linetype = "dashed", ymin=0, fullrange=TRUE, n=2) +
   scale_x_continuous(expand = c(0,0), limits=c(0, 25)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
   scale_y_continuous(expand = c(0,0), limits=c(0, 25)) +   #expand = c(num1,num2) => line of best fit stops being drawn at y = 25 + (25 - 7)*num1  + num2 = 25 + (25 - 7)*0 + 0 = 25
-  ggtitle("Comparison of the ICC from Estimates of the Proportion of LGB-identity for each State") +
-  xlab("Observed Proportion of LGB  (%)") +
-  ylab("Predicted Proportion of LGB (%)") +
+  ggtitle("Comparison of the ICC from Estimates of the Percentage of LGB-identity for each State") +
+  xlab("Observed Percentage of LGB  (%)") +
+  ylab("Predicted Percentage of LGB (%)") +
   theme(strip.text=element_text(size=22),
         plot.title=element_text(hjust=0, size=50),
         axis.text.x=element_blank(),
@@ -2965,9 +3082,9 @@ gp <- ggplot(vis_dt_rf_q67[real_prev > 0,], aes(x=real_prev*100, ymin=norm_oob_l
              vjust=0, hjust=0, inherit.aes=FALSE, color = 'white', size=15) +
   scale_x_continuous(expand = c(0,0), limits=c(0, 30)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
   scale_y_continuous(expand = c(0,0), limits=c(0, 30)) +   #expand = c(num1,num2) => line of best fit stops being drawn at y = 25 + (25 - 7)*num1  + num2 = 25 + (25 - 7)*0 + 0 = 25
-  ggtitle("Estimated proportion of S-LGB respondents by state and sex, 2021") +
-  xlab("Observed Proportion of LGB  (%)") +
-  ylab("Predicted Proportion of LGB (%)") +
+  ggtitle("Estimated percentage of S-LGB respondents by state and sex, 2021") +
+  xlab("Observed Percentage of LGB  (%)") +
+  ylab("Predicted Percentage of LGB (%)") +
   theme(strip.text=element_text(size=42),
         plot.title=element_text(hjust=0, size=50),
         axis.text.x=element_blank(),
@@ -3079,9 +3196,9 @@ gp <- ggplot(vis_dt_rf_q67[real_prev > 0,], aes(x=real_prev*100, ymin=norm_oob_l
   #geom_smooth(method = "lm", se = FALSE, linetype = "dashed", ymin=0, fullrange=TRUE, n=2) +
   scale_x_continuous(expand = c(0,0), limits=c(0, 30)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
   scale_y_continuous(expand = c(0,0), limits=c(0, 30)) +   #expand = c(num1,num2) => line of best fit stops being drawn at y = 25 + (25 - 7)*num1  + num2 = 25 + (25 - 7)*0 + 0 = 25
-  ggtitle("Comparison of the predicted proportion of YRBS respondents identifying as LGB, by state and race, 2021") +
-  xlab("Observed Proportion of LGB  (%)") +
-  ylab("Predicted Proportion of LGB (%)") +
+  ggtitle("Comparison of the predicted percentage of YRBS respondents identifying as LGB, by state and race, 2021") +
+  xlab("Observed Percentage of LGB  (%)") +
+  ylab("Predicted Percentage of LGB (%)") +
   theme(strip.text=element_text(size=42),
         plot.title=element_text(hjust=0, size=50),
         axis.text.x=element_blank(),
@@ -3208,9 +3325,9 @@ gp <- ggplot(vis_dt_rf_q67[real_prev > 0,], aes(x=real_prev*100, ymin=norm_oob_l
   #geom_smooth(method = "lm", se = FALSE, linetype = "dashed", ymin=0, fullrange=TRUE, n=2) +
   scale_x_continuous(expand = c(0,0), limits=c(0, 30)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
   scale_y_continuous(expand = c(0,0), limits=c(0, 30)) +   #expand = c(num1,num2) => line of best fit stops being drawn at y = 25 + (25 - 7)*num1  + num2 = 25 + (25 - 7)*0 + 0 = 25
-  ggtitle("Comparison of the predicted proportion of YRBS respondents identifying as LGB, by state and age, 2021") +
-  xlab("Observed Proportion of LGB  (%)") +
-  ylab("Predicted Proportion of LGB (%)") +
+  ggtitle("Comparison of the predicted percentage of YRBS respondents identifying as LGB, by state and age, 2021") +
+  xlab("Observed Percentage of LGB  (%)") +
+  ylab("Predicted Percentage of LGB (%)") +
   theme(strip.text=element_text(size=42),
         plot.title=element_text(hjust=0, size=50),
         axis.text.x=element_blank(),
@@ -3389,9 +3506,9 @@ gp <- ggplot(vis_dt_rf_q67, aes(x=real_prev*100, ymin=norm_oob_lb*100, y=norm_oo
   #geom_smooth(method = "lm", se = FALSE, linetype = "dashed", ymin=0, fullrange=TRUE, n=2) +
   scale_x_continuous(expand = c(0,0), limits=c(0, 40)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
   scale_y_continuous(expand = c(0,0), limits=c(0, 40)) +   #expand = c(num1,num2) => line of best fit stops being drawn at y = 25 + (25 - 7)*num1  + num2 = 25 + (25 - 7)*0 + 0 = 25
-  ggtitle("Estimated S-LGB proportion by state, sex, and race, 2021") +
-  xlab("Observed Proportion of LGB  (%)") +
-  ylab("Predicted Proportion of LGB (%)") +
+  ggtitle("Estimated S-LGB percentage by state, sex, and race, 2021") +
+  xlab("Observed Percentage of LGB  (%)") +
+  ylab("Predicted Percentage of LGB (%)") +
   theme(strip.text=element_text(size=42),
         plot.title=element_text(hjust=0, size=50),
         axis.text.x=element_blank(),
@@ -3760,9 +3877,9 @@ gp <- ggplot(vis_dt_rf_q67, aes(x=real_prev, ymin=norm_oob_lb, y=norm_oob_pe, ym
   scale_x_continuous(expand = c(0,0), limits=c(0, .45)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
   scale_y_continuous(expand = c(0,0), limits=c(0, .45)) +
   #scale_color_manual(values = icc_colors, guide = guide_legend(title = "ICC")) +
-  ggtitle("Comparison of the ICC from Estimates of the Proportion of LGB-identity for each State Segregated by Age") +
-  xlab("Observed Proportion of LGB  (%)") +
-  ylab("Predicted Proportion of LGB (%)") +
+  ggtitle("Comparison of the ICC from Estimates of the Percentage of LGB-identity for each State Segregated by Age") +
+  xlab("Observed Percentage of LGB  (%)") +
+  ylab("Predicted Percentage of LGB (%)") +
   theme(strip.text=element_text(size=15)) +
   theme(plot.title=element_text(hjust=0, size=18)) +
   theme(axis.text=element_text(size=15),
@@ -5080,18 +5197,18 @@ vis_dt_rf_q67_summmary_stats[, pred_age := factor(pred_age, levels = c('3.0','4.
 
 ```
 ```
-gp <- ggplot(vis_dt_rf_q67[pred_sex=='Female'], aes(x=real_prev*100, ymin=norm_oob_lb*100, y=norm_oob_pe*100, ymax=norm_oob_ub*100, label=State, color=pred_model)) + 
-  geom_pointrange(size=1.5) + geom_abline(intercept=0, slope=1, linetype = "dashed", linewidth=1.5) + 
-  facet_wrap(~pred_race+pred_age, ncol=4) + 
+gp <- ggplot(vis_dt_rf_q67[pred_sex=='Female'], aes(x=real_prev*100, ymin=norm_oob_lb*100, y=norm_oob_pe*100, ymax=norm_oob_ub*100, label=State, color='Model')) + 
+  geom_pointrange(size=1.5, color = "#00BFC4") + geom_abline(intercept=0, slope=1, linetype = "dashed", linewidth=1.5) + 
+  facet_wrap(~pred_race+pred_age, ncol=5) + 
   theme_bw() +    
-  #geom_smooth(method = "lm", se = FALSE, linetype = "dashed", ymin=0, fullrange=TRUE, n=2) +
+  #geom_smooth(method = "lm", se = FALSE, linetype = "dashed", ymin=0, fullrange=TRUE, n=2, color="#00BFC4") +
   scale_x_continuous(expand = c(0,0), limits=c(0, 50)) +   #expand = c(num1,num2) => line of best fit stops being drawn at x = 32 + (32 - 5)*num1  + num2 = 32 + (32 - 5)*0 + 0 = 32
   scale_y_continuous(expand = c(0,0), limits=c(0, 50)) +   #expand = c(num1,num2) => line of best fit stops being drawn at y = 25 + (25 - 7)*num1  + num2 = 25 + (25 - 7)*0 + 0 = 25
-  ggtitle("Comparison of the predicted proportion of female YRBS respondents identifying as LGB, by race and age, 2021") +
-  xlab("Observed Proportion of White Female LGB  (%)") +
-  ylab("Predicted Proportion of White Female LGB (%)") +
-  theme(strip.text=element_text(size=42),
-        plot.title=element_text(hjust=0, size=26),
+  ggtitle("Comparison of the predicted percentage of female YRBS respondents identifying as LGB, by race and age, 2021") +
+  xlab("Observed Percentage of White Female LGB  (%)") +
+  ylab("Predicted Percentage of White Female LGB (%)") +
+  theme(strip.text=element_text(size=30),
+        plot.title=element_text(hjust=0, size=34),
         axis.text.x=element_blank(),
         axis.text.y=element_text(size=18),
         axis.title=element_text(size=22),
